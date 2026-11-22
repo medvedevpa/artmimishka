@@ -481,3 +481,14 @@ body{background:var(--cream)}
 .course-detail-image{border-radius:27px;overflow:hidden;border:1px solid #d9ae73;box-shadow:0 19px 45px #0e071e60;max-height:400px}
 .course-detail-image img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover}
 @media(max-width:800px){.course-detail-head{grid-template-columns:1fr;gap:22px}.course-detail-image{max-width:550px}.course-detail-image img{aspect-ratio:1.7}}
+
+/* Carry the storefront palette through the catalog and individual pieces. */
+.studio-catalog .studio-card, .detail-gallery {
+  border-color: #dac2a5;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px #43233412;
+}
+.studio-catalog .product-info { background-color: #fff9ef; }
+.studio-catalog .product-info h3 { font: 500 clamp(1rem,1.45vw,1.35rem)/1.22 Georgia,serif; }
+.studio-catalog .product-foot .cart-mini { min-width: 38px; min-height: 38px; }
+.detail-info .detail-price { color: #6c3549; }

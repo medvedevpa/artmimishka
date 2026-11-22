@@ -460,18 +460,27 @@
     track('copy_order', {success});
   }
   function applyFilter(filter, scope) {
+    const query = ($('#product-search', scope)?.value || '').trim().toLocaleLowerCase('ru');
+    let shown = 0;
     $$('.product-card[data-category]', scope).forEach(card => {
       const categories = (card.dataset.category || '').split(' ');
       const show = filter === 'all' || filter === 'popular'
         || (filter === 'new' ? card.dataset.new === 'true' : categories.includes(filter));
-      card.classList.toggle('is-hidden', !show);
+      const matchesFilter = filter === 'favorites' ? favorites.includes($('[data-favorite]', card)?.dataset.favorite) : show;
+      const visible = matchesFilter && (card.dataset.title || '').toLocaleLowerCase('ru').includes(query);
+      card.classList.toggle('is-hidden', !visible);
+      if (visible) shown++;
     });
     $$('[data-filter]', scope).forEach(button => {
       const active = button.dataset.filter === filter;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    track('catalog_filter', {filter});
+    const empty = $('.catalog-empty', scope);
+    if (empty) {
+      empty.hidden = shown > 0;
+      empty.textContent = filter === 'favorites' && !query ? 'Нажмите на сердечко у изделия, чтобы сохранить его здесь.' : 'По вашему запросу изделий нет. Попробуйте другое название или категорию.';
+    }
   }
 
   function sortProducts(scope, sort) {
@@ -500,6 +509,17 @@
     });
   }
   redrawFavorites();
+  const search = $('#product-search');
+  search?.addEventListener('input', () => {
+    const catalog = search.closest('.catalog-section');
+    applyFilter($('[data-filter].active', catalog)?.dataset.filter || 'all', catalog);
+  });
+  $('[data-show-favorites]')?.addEventListener('click', () => {
+    search.value = '';
+    const tab = $('[data-filter="favorites"]');
+    tab.click();
+    tab.focus();
+  });
   const menu = $('.menu-toggle');
   const links = $('.nav-links');
   if (menu && links) {
@@ -520,6 +540,8 @@
       favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites,id];
       try { localStorage.setItem(WISH_KEY, JSON.stringify(favorites)); } catch (_) {}
       redrawFavorites();
+      const selected = $('[data-filter="favorites"].active');
+      if (selected) applyFilter('favorites', selected.closest('.catalog-section'));
       track('favorite_toggle', {product:id, active:favorites.includes(id)});
       return;
     }
@@ -541,6 +563,7 @@
     const filter = t.closest('[data-filter]');
     if (filter) {
       applyFilter(filter.dataset.filter, filter.closest('.catalog-section') || document);
+      track('catalog_filter', {filter:filter.dataset.filter});
       return;
     }
     const tracked = t.closest('[data-track]');
