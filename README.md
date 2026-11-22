@@ -37,7 +37,7 @@
 
 | Раздел сайта | Где редактировать |
 | --- | --- |
-| Главная, бестселлеры, каталог, мастерская, мастер-классы и заказ | Структура в `index.html`, оформление коллекции в `assets/css/collection.css` |
+| Главная, бестселлеры, каталог, мастерская, мастер-классы и заказ | Структура в `index.html`, оформление первого экрана в `assets/css/collection.css`, каталога в `assets/css/shopfront.css`, мастерской и курсов на главной в `assets/css/workshop.css` |
 | Отдельный каталог и страницы изделий | `catalog/index.html`, `products/`, общие стили в `assets/css/site.css` |
 | Изделия, упаковка и курсы | `assets/data/catalog.js`, `assets/data/packaging.js`, `assets/data/courses.js` |
 | Корзина, избранное, фильтры и отрисовка карточек | `assets/js/app.js` |

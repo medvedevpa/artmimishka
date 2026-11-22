@@ -482,13 +482,115 @@ body{background:var(--cream)}
 .course-detail-image img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover}
 @media(max-width:800px){.course-detail-head{grid-template-columns:1fr;gap:22px}.course-detail-image{max-width:550px}.course-detail-image img{aspect-ratio:1.7}}
 
-/* Carry the storefront palette through the catalog and individual pieces. */
-.studio-catalog .studio-card, .detail-gallery {
-  border-color: #dac2a5;
-  border-radius: 16px;
-  box-shadow: 0 5px 20px #43233412;
+/* Shared palette for the public catalog, individual pieces and lessons. */
+body > main:has(> :is(.studio-catalog, .product-page, .lesson-section)) {
+  --shop-ink: #392235;
+  --shop-berry: #982f60;
+  --shop-cream: #fffbf5;
+  --shop-line: #e7cfc7;
+  color: var(--shop-ink);
 }
-.studio-catalog .product-info { background-color: #fff9ef; }
-.studio-catalog .product-info h3 { font: 500 clamp(1rem,1.45vw,1.35rem)/1.22 Georgia,serif; }
-.studio-catalog .product-foot .cart-mini { min-width: 38px; min-height: 38px; }
-.detail-info .detail-price { color: #6c3549; }
+body > main > .inner-hero:has(.course-detail-head),
+body > main:has(> .studio-catalog) > .inner-hero {
+  color: var(--shop-ink);
+  background: linear-gradient(112deg, #ffe1cc, #f7d5e5 57%, #e0d5f5);
+  padding-block: clamp(26px, 4vw, 62px);
+}
+body > main > .inner-hero:has(.course-detail-head)::after { content: none; }
+body > main:has(> .studio-catalog) > .inner-hero::after {
+  content: "";
+  inset: 0 0 0 58%;
+  background: linear-gradient(90deg, #f5d5e6, transparent 40%),
+    url("../img/fairy-flower.webp") center 42% / cover;
+}
+body > main:has(> .studio-catalog) > .inner-hero .wrap {
+  position: relative;
+  z-index: 1;
+  padding-right: min(39vw, 600px);
+}
+body > main:has(> .studio-catalog) .cream-wave { display: none; }
+body > main:has(> :is(.studio-catalog, .lesson-section)) .inner-hero h1 {
+  color: var(--shop-ink);
+  font: 500 clamp(2.7rem, 5.6vw, 5.3rem)/1.02 Georgia, serif;
+  letter-spacing: -.045em;
+}
+body > main:has(> .studio-catalog) .inner-hero h1 em { color: var(--shop-berry); }
+body > main:has(> :is(.studio-catalog, .lesson-section)) .inner-hero :is(p, .breadcrumbs, .eyebrow) {
+  color: #604153;
+}
+body > main:has(> .product-page) .inner-hero {
+  padding: 16px 0;
+  background: #f6e4ed;
+  border-bottom: 1px solid var(--shop-line);
+}
+body > main:has(> .product-page) .inner-hero :is(.eyebrow, h1),
+body > main:has(> .product-page) .inner-hero::after { display: none; }
+body > main:has(> .product-page) .breadcrumbs { margin: 0; color: #634258; }
+body > main:has(> :is(.studio-catalog, .lesson-section, .product-page)) .breadcrumbs a:hover {
+  color: #7c204b;
+  text-decoration: underline;
+}
+body main > section:is(.catalog-section.studio-catalog, .product-page, .lesson-section) {
+  background: var(--shop-cream);
+}
+.studio-catalog .catalog-toolbar .filter-chip {
+  background: #fff; color: var(--shop-ink); border-color: var(--shop-line);
+  box-shadow: none; min-height: 40px;
+}
+.studio-catalog .catalog-toolbar .filter-chip.active {
+  color: white; background: var(--shop-berry); border-color: var(--shop-berry);
+}
+.studio-catalog .studio-card {
+  background: #fff; border-color: var(--shop-line); border-radius: 19px;
+  box-shadow: 0 5px 18px #54203f0c;
+}
+.studio-catalog .product-info h3 {
+  font: 500 clamp(1rem,1.45vw,1.35rem)/1.23 Georgia, serif;
+}
+.studio-catalog .product-category {
+  font-size: .7rem; letter-spacing: .04em; color: #775365;
+}
+.studio-catalog .product-foot { flex-wrap: wrap; }
+.studio-catalog .product-foot .cart-mini {
+  margin-left: auto; background: #f6d4e2; color: #61243f;
+  border-color: transparent; min-width: 40px; min-height: 40px;
+}
+.product-page .detail-gallery {
+  height: auto; aspect-ratio: auto; padding: 8px;
+  background: #f5e1df; border: 1px solid var(--shop-line); border-radius: 22px;
+  box-shadow: 0 12px 36px #5c263512;
+}
+.product-page .detail-gallery > img {
+  width: 100%; height: auto; aspect-ratio: 1; object-fit: contain;
+  background: #f9efe9; border-radius: 15px;
+}
+.product-page .detail-info h1 { color: var(--shop-ink); line-height: 1.05; }
+.product-page .detail-subtitle { color: #81425e; }
+.product-page .detail-meta {
+  padding: 17px; background: #f8eaf0; border: 0; border-radius: 15px;
+}
+.product-page .detail-meta span { color: #684b5b; }
+body > main .product-page .detail-actions .pill-outline {
+  border: 1px solid #cfa8b8; background: transparent; color: #60374e;
+}
+body > main .product-page .detail-actions .pill-wine, .course-detail-head .course-cta .pill {
+  background: var(--shop-berry); color: #fff; border-color: transparent;
+}
+.course-detail-head .course-detail-image {
+  border: 6px solid var(--shop-cream); border-radius: 25px;
+  box-shadow: 0 12px 34px #71394f1c;
+}
+.course-detail-head .course-cta { background: #fff9f2; }
+.lesson-section .lesson-grid > div {
+  border: 0; border-radius: 19px; background: #fae1d5;
+}
+.lesson-section .lesson-grid > div:nth-child(3n + 2) { background: #f4deea; }
+.lesson-section .lesson-grid > div:nth-child(3n) { background: #e6edcf; }
+.lesson-section .lesson-grid p, .lesson-section .lesson-grid span { color: var(--shop-ink); }
+@media (max-width: 700px) {
+  body > main:has(> .studio-catalog) > .inner-hero::after { content: none; }
+  body > main:has(> .studio-catalog) > .inner-hero .wrap { padding-right: 0; }
+  .studio-catalog .catalog-toolbar .filter-bar { flex-wrap: wrap; gap: 6px; }
+  .studio-catalog .catalog-toolbar .filter-chip { font-size: .76rem; }
+  .product-page .detail-gallery > img { aspect-ratio: 1.15; }
+}

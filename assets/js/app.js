@@ -51,6 +51,42 @@
     ? prefix + 'products/' + encodeURIComponent(p.id) + '/index.html'
     : prefix + 'products/view/index.html?id=' + encodeURIComponent(p.id);
   const bagSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>`;
+  function setupCollectionPreview() {
+    const preview = $('#featured-piece');
+    if (!preview) return;
+    const photo = preview.querySelector('img');
+    const fitPhoto = () => preview.classList.toggle('is-portrait', photo.naturalHeight > photo.naturalWidth);
+    photo.addEventListener('load', fitPhoto);
+    fitPhoto();
+    const choices = $('.piece-choices');
+    const buttons = [];
+    for (const link of $$('[data-piece]', choices)) {
+      const product = PRODUCTS[link.dataset.piece]?.source;
+      if (!product) {
+        link.remove();
+        continue;
+      }
+      const thumb = link.querySelector('img');
+      thumb.src = productImage(product);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Показать: ' + product.title);
+      button.setAttribute('aria-controls', preview.id);
+      button.append(thumb);
+      link.replaceWith(button);
+      buttons.push(button);
+      button.addEventListener('click', () => {
+        preview.href = productHref(product);
+        photo.src = productImage(product);
+        preview.querySelector('.piece-title').textContent = product.title;
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      });
+    }
+    if (buttons.length) buttons[0].click();
+    else preview.closest('.collection-hero').hidden = true;
+  }
+  setupCollectionPreview();
+
   function renderCatalog() {
     const grid = $('.a15-catalog-grid');
     const otherGrid = $('.studio-products-grid:not(.a15-catalog-grid)');
@@ -84,11 +120,17 @@
     }).join('');
   }
   function renderCourses(){
-    const grid=$('.a15-courses-grid');if(!grid || !COURSES.length)return;
+    const grid=$('.workshop-course-grid');if(!grid || !COURSES.length)return;
     grid.innerHTML=COURSES.slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).map(p=>{
       const id=encodeURIComponent(p.id),old=['volshebnyefei','rozhdestvenskayaprincessa'].includes(p.id);
       const href=old?p.id+'/index.html':'courses/view/index.html?id='+id;
-      const image=productImage(p);return `<article class="a15-course"><a class="a15-course-photo" href="${href}"><img src="${htmlEscape(image)}" alt="${htmlEscape(p.title)}" loading="lazy"></a><div><h3>${htmlEscape(p.title)}</h3><p>${htmlEscape(p.description||'Авторский мастер-класс')}</p><a href="${href}">Подробнее <span>›</span></a></div></article>`;
+      return `<article class="workshop-course-card">
+        <a href="${href}">
+          <img src="${htmlEscape(productImage(p))}" alt="" loading="lazy">
+          <div class="workshop-course-copy"><h3>${htmlEscape(p.title)}</h3><p>${htmlEscape(p.description||'Авторский мастер-класс')}</p><span class="workshop-course-link">Подробнее <span aria-hidden="true">↗</span></span></div>
+        </a>
+      </article>`;
+
     }).join('');
   }
   renderCourses();
