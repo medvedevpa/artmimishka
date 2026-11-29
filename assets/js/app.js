@@ -51,42 +51,6 @@
     ? prefix + 'products/' + encodeURIComponent(p.id) + '/index.html'
     : prefix + 'products/view/index.html?id=' + encodeURIComponent(p.id);
   const bagSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>`;
-  function setupCollectionPreview() {
-    const preview = $('#featured-piece');
-    if (!preview) return;
-    const photo = preview.querySelector('img');
-    const fitPhoto = () => preview.classList.toggle('is-portrait', photo.naturalHeight > photo.naturalWidth);
-    photo.addEventListener('load', fitPhoto);
-    fitPhoto();
-    const choices = $('.piece-choices');
-    const buttons = [];
-    for (const link of $$('[data-piece]', choices)) {
-      const product = PRODUCTS[link.dataset.piece]?.source;
-      if (!product) {
-        link.remove();
-        continue;
-      }
-      const thumb = link.querySelector('img');
-      thumb.src = productImage(product);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('aria-label', 'Показать: ' + product.title);
-      button.setAttribute('aria-controls', preview.id);
-      button.append(thumb);
-      link.replaceWith(button);
-      buttons.push(button);
-      button.addEventListener('click', () => {
-        preview.href = productHref(product);
-        photo.src = productImage(product);
-        preview.querySelector('.piece-title').textContent = product.title;
-        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-      });
-    }
-    if (buttons.length) buttons[0].click();
-    else preview.closest('.collection-hero').hidden = true;
-  }
-  setupCollectionPreview();
-
   function renderCatalog() {
     const grid = $('.a15-catalog-grid');
     const otherGrid = $('.studio-products-grid:not(.a15-catalog-grid)');
@@ -120,17 +84,11 @@
     }).join('');
   }
   function renderCourses(){
-    const grid=$('.workshop-course-grid');if(!grid || !COURSES.length)return;
+    const grid=$('.a15-courses-grid');if(!grid || !COURSES.length)return;
     grid.innerHTML=COURSES.slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).map(p=>{
       const id=encodeURIComponent(p.id),old=['volshebnyefei','rozhdestvenskayaprincessa'].includes(p.id);
       const href=old?p.id+'/index.html':'courses/view/index.html?id='+id;
-      return `<article class="workshop-course-card">
-        <a href="${href}">
-          <img src="${htmlEscape(productImage(p))}" alt="" loading="lazy">
-          <div class="workshop-course-copy"><h3>${htmlEscape(p.title)}</h3><p>${htmlEscape(p.description||'Авторский мастер-класс')}</p><span class="workshop-course-link">Подробнее <span aria-hidden="true">↗</span></span></div>
-        </a>
-      </article>`;
-
+      const image=productImage(p);return `<article class="a15-course"><a class="a15-course-photo" href="${href}"><img src="${htmlEscape(image)}" alt="${htmlEscape(p.title)}" loading="lazy"></a><div><h3>${htmlEscape(p.title)}</h3><p>${htmlEscape(p.description||'Авторский мастер-класс')}</p><a href="${href}">Подробнее <span>›</span></a></div></article>`;
     }).join('');
   }
   renderCourses();
@@ -502,27 +460,18 @@
     track('copy_order', {success});
   }
   function applyFilter(filter, scope) {
-    const query = ($('#product-search', scope)?.value || '').trim().toLocaleLowerCase('ru');
-    let shown = 0;
     $$('.product-card[data-category]', scope).forEach(card => {
       const categories = (card.dataset.category || '').split(' ');
       const show = filter === 'all' || filter === 'popular'
         || (filter === 'new' ? card.dataset.new === 'true' : categories.includes(filter));
-      const matchesFilter = filter === 'favorites' ? favorites.includes($('[data-favorite]', card)?.dataset.favorite) : show;
-      const visible = matchesFilter && (card.dataset.title || '').toLocaleLowerCase('ru').includes(query);
-      card.classList.toggle('is-hidden', !visible);
-      if (visible) shown++;
+      card.classList.toggle('is-hidden', !show);
     });
     $$('[data-filter]', scope).forEach(button => {
       const active = button.dataset.filter === filter;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    const empty = $('.catalog-empty', scope);
-    if (empty) {
-      empty.hidden = shown > 0;
-      empty.textContent = filter === 'favorites' && !query ? 'Нажмите на сердечко у изделия, чтобы сохранить его здесь.' : 'По вашему запросу изделий нет. Попробуйте другое название или категорию.';
-    }
+    track('catalog_filter', {filter});
   }
 
   function sortProducts(scope, sort) {
@@ -551,17 +500,6 @@
     });
   }
   redrawFavorites();
-  const search = $('#product-search');
-  search?.addEventListener('input', () => {
-    const catalog = search.closest('.catalog-section');
-    applyFilter($('[data-filter].active', catalog)?.dataset.filter || 'all', catalog);
-  });
-  $('[data-show-favorites]')?.addEventListener('click', () => {
-    search.value = '';
-    const tab = $('[data-filter="favorites"]');
-    tab.click();
-    tab.focus();
-  });
   const menu = $('.menu-toggle');
   const links = $('.nav-links');
   if (menu && links) {
@@ -582,8 +520,6 @@
       favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites,id];
       try { localStorage.setItem(WISH_KEY, JSON.stringify(favorites)); } catch (_) {}
       redrawFavorites();
-      const selected = $('[data-filter="favorites"].active');
-      if (selected) applyFilter('favorites', selected.closest('.catalog-section'));
       track('favorite_toggle', {product:id, active:favorites.includes(id)});
       return;
     }
@@ -605,7 +541,6 @@
     const filter = t.closest('[data-filter]');
     if (filter) {
       applyFilter(filter.dataset.filter, filter.closest('.catalog-section') || document);
-      track('catalog_filter', {filter:filter.dataset.filter});
       return;
     }
     const tracked = t.closest('[data-track]');
