@@ -51,6 +51,9 @@
     ? prefix + 'products/' + encodeURIComponent(p.id) + '/index.html'
     : prefix + 'products/view/index.html?id=' + encodeURIComponent(p.id);
   const bagSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>`;
+  const stockText = p => p.stock==='ready'?'В наличии':p.stock==='order'?'Под заказ':'';
+  const stockLabel = p => stockText(p) ? `<div class="stock-label">${stockText(p)}</div>` : '';
+  const decoration = p => `data-frame="${htmlEscape(p.frame||'')}" data-shadow="${htmlEscape(p.shadow||'')}"`;
   function renderCatalog() {
     const grid = $('.a15-catalog-grid');
     const otherGrid = $('.studio-products-grid:not(.a15-catalog-grid)');
@@ -59,18 +62,18 @@
       const href = productHref(p), name=htmlEscape(p.title), image=htmlEscape(productImage(p));
       const price=PRODUCTS[p.id].price == null ? 'Цена по запросу' : rub(PRODUCTS[p.id].price);
       const old = Number(p.old_price_rub)>Number(p.price_rub) && p.price_rub!==null ? `<del class="a16-old-price">${rub(Number(p.old_price_rub))}</del>` : '';
-      return `<article class="a15-item product-card studio-card" data-category="${htmlEscape(p.category)} ${p.scents?'candles':''}" data-new="${p.new ? 'true':'false'}" data-title="${name}" data-rank="${p.rank??i+1}" data-price="${PRODUCTS[p.id].price ?? 99999999}">
+      return `<article class="a15-item product-card studio-card" ${decoration(p)} data-category="${htmlEscape(p.category)} ${p.scents?'candles':''}" data-new="${p.new ? 'true':'false'}" data-title="${name}" data-rank="${p.rank??i+1}" data-price="${PRODUCTS[p.id].price ?? 99999999}">
         <a class="a15-item-photo" href="${href}" aria-label="Подробнее: ${name}"><img src="${image}" alt="${name} — фотография изделия" loading="lazy" decoding="async"></a>
         <button class="a15-heart" data-favorite="${htmlEscape(p.id)}" type="button" aria-label="В избранное: ${name}" aria-pressed="false">♡</button>
-        <div class="a15-item-info"><a class="a15-item-name" href="${href}">${name}</a><div class="a15-item-bottom"><strong>${price}</strong>${old}<button type="button" class="a15-bag" data-add-cart="${htmlEscape(p.id)}" aria-label="Добавить в корзину: ${name}">${bagSvg}</button></div></div></article>`;
+        <div class="a15-item-info"><a class="a15-item-name" href="${href}">${name}</a>${stockLabel(p)}<div class="a15-item-bottom"><strong>${price}</strong>${old}<button type="button" class="a15-bag" data-add-cart="${htmlEscape(p.id)}" aria-label="Добавить в корзину: ${name}">${bagSvg}</button></div></div></article>`;
     }).join('');
     if (otherGrid) otherGrid.innerHTML = visible.map((p,i) => {
       const href = productHref(p), name=htmlEscape(p.title), image=htmlEscape(productImage(p));
       const price=PRODUCTS[p.id].price == null ? 'Цена по запросу' : rub(PRODUCTS[p.id].price);
       const old = Number(p.old_price_rub)>Number(p.price_rub) && p.price_rub!==null ? `<del class="a16-old-price">${rub(Number(p.old_price_rub))}</del>` : '';
-      return `<article class="product-card studio-card" data-category="${htmlEscape(p.category)} ${p.scents?'candles':''}" data-new="${p.new?'true':'false'}" data-title="${name}" data-rank="${p.rank??i+1}" data-price="${PRODUCTS[p.id].price??99999999}">
+      return `<article class="product-card studio-card" ${decoration(p)} data-category="${htmlEscape(p.category)} ${p.scents?'candles':''}" data-new="${p.new?'true':'false'}" data-title="${name}" data-rank="${p.rank??i+1}" data-price="${PRODUCTS[p.id].price??99999999}">
          <a class="product-image" href="${href}" aria-label="Подробнее: ${name}"><img alt="${name}" src="${image}" loading="lazy" decoding="async"></a>
-         <div class="product-info"><span class="product-category">${htmlEscape(p.kind||p.subtitle||'Ручная работа')}</span><h3><a href="${href}">${name}</a></h3><div class="product-foot"><span class="price-now">${price}</span>${old}<button class="cart-mini" data-add-cart="${htmlEscape(p.id)}" type="button" aria-label="Добавить в корзину: ${name}">${bagSvg}</button></div></div></article>`;
+         <div class="product-info"><span class="product-category">${htmlEscape(p.kind||p.subtitle||'Ручная работа')}</span><h3><a href="${href}">${name}</a></h3>${stockLabel(p)}<div class="product-foot"><span class="price-now">${price}</span>${old}<button class="cart-mini" data-add-cart="${htmlEscape(p.id)}" type="button" aria-label="Добавить в корзину: ${name}">${bagSvg}</button></div></div></article>`;
     }).join('');
   }
   function renderBestsellers() {
@@ -80,7 +83,7 @@
     const ordered=[...featured,...CATALOG.filter(p=>!p.featured).sort((a,b)=>(a.rank??999)-(b.rank??999))];
     grid.innerHTML=ordered.slice(0,3).map(p=>{
       const title=htmlEscape(p.title),href=productHref(p),src=htmlEscape(productImage(p));
-      return `<article class="a15-bestseller"><a class="a15-bestseller-img" href="${href}"><img src="${src}" alt="${title}" loading="eager"></a><div class="a15-bestseller-copy"><a class="a15-bestseller-name" href="${href}">${title}</a><div class="a15-bestseller-price">${rub(PRODUCTS[p.id].price)}</div><button type="button" class="a15-best-buy" data-add-cart="${htmlEscape(p.id)}">В корзину <span aria-hidden="true">✧</span></button></div><button type="button" class="a15-best-heart" data-favorite="${htmlEscape(p.id)}" aria-label="В избранное: ${title}" aria-pressed="false">♡</button></article>`;
+      return `<article class="a15-bestseller" ${decoration(p)}><a class="a15-bestseller-img" href="${href}"><img src="${src}" alt="${title}" loading="eager"></a><div class="a15-bestseller-copy"><a class="a15-bestseller-name" href="${href}">${title}</a>${stockLabel(p)}<div class="a15-bestseller-price">${rub(PRODUCTS[p.id].price)}</div><button type="button" class="a15-best-buy" data-add-cart="${htmlEscape(p.id)}" aria-label="В корзину: ${title}">${bagSvg}</button></div><button type="button" class="a15-best-heart" data-favorite="${htmlEscape(p.id)}" aria-label="В избранное: ${title}" aria-pressed="false">♡</button></article>`;
     }).join('');
   }
   function renderCourses(){
@@ -124,7 +127,7 @@
     const priceInfo=$('.detail-meta');
     if(priceInfo){priceInfo.replaceChildren();
       const d=p.dimensions||{};const dims=[['Высота',d.height_cm,'см'],['Длина',d.length_cm,'см'],['Ширина',d.width_cm,'см'],['Вес',d.weight_g,'г']].filter(x=>x[1]!=null&&x[1]!==''&&Number(x[1])>0).map(([name,n,unit])=>[name,String(n)+' '+unit]);
-      const rows=[['Стоимость',rub(product.price)],...dims,...(p.specifications||[]).filter(o=>!dims.some(d=>d[0].toLowerCase()===String(o.name).toLowerCase())).map(o=>[o.name,o.value]), ['Наличие и сроки','Уточняются при заказе']];
+      const rows=[['Стоимость',rub(product.price)],...dims,...(p.specifications||[]).filter(o=>!dims.some(d=>d[0].toLowerCase()===String(o.name).toLowerCase())).map(o=>[o.name,o.value]), ['Наличие и сроки',stockText(p)||'Уточняются при заказе']];
       for (const [label,value] of rows) {const row=document.createElement('div');const sp=document.createElement('span');sp.textContent=label;const strong=document.createElement('strong');strong.textContent=value;row.append(sp,strong);priceInfo.append(row);}
     }
     const story = $('.product-story-main');
@@ -471,6 +474,12 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+    if ($('#query')) {
+      $('#query').value='';
+      $('#query').hidden=true;
+      $('.a15-nav-heart').setAttribute('aria-pressed','false');
+      paginate();
+    }
     track('catalog_filter', {filter});
   }
 
@@ -485,6 +494,7 @@
       return Number(a.dataset.rank) - Number(b.dataset.rank);
     });
     grid.append(...cards);
+    if ($("#more")) paginate();
   }
   document.addEventListener('change', e => {
     if (e.target.matches('[data-sort]')) sortProducts(e.target.closest('.catalog-section') || document, e.target.value);
@@ -500,6 +510,45 @@
     });
   }
   redrawFavorites();
+  function paginate(expanded=false) {
+    const cards=$$('.a15-item:not(.is-hidden)');
+    cards.forEach((card,i)=>card.hidden=!expanded && i>=4);
+    $('#more').hidden=expanded || cards.length<=4;
+    $('#empty').hidden=cards.length>0;
+  }
+  if ($('#more')) {
+    paginate();
+    $('#more').onclick=()=>paginate(true);
+    const query=$('#query'), heart=$('.a15-nav-heart');
+    function matchCards(test){
+      $$('.a15-item').forEach(card=>card.classList.toggle('is-hidden',!test(card)));
+      paginate();
+    }
+    $('.a15-search').onclick=()=>{
+      applyFilter('all',document);
+      query.hidden=false;
+      query.focus();
+    };
+    query.oninput=()=>matchCards(card=>card.dataset.title.toLowerCase().includes(query.value.trim().toLowerCase()));
+    heart.onclick=()=>{
+      const active=heart.getAttribute('aria-pressed')!=='true';
+      applyFilter('all',document);
+      heart.setAttribute('aria-pressed',String(active));
+      if(active) matchCards(card=>favorites.includes($('[data-favorite]',card).dataset.favorite));
+      $('#catalog').scrollIntoView();
+    };
+    for(const category of ['mugs','candles','trees','ornaments','accessories']){
+      const filter=$(`[data-filter="${category}"]`);
+      const link=node('a','',filter.textContent);
+      link.href='#catalog';
+      link.onclick=()=>filter.click();
+      $('.ribbon').append(link);
+    }
+    $$('.arrows button').forEach((button,i)=>button.onclick=()=>{
+      const grid=$('.a15-best-grid');
+      grid.scrollBy({left:(i?1:-1)*(grid.firstElementChild.offsetWidth+14),behavior:'smooth'});
+    });
+  }
   const menu = $('.menu-toggle');
   const links = $('.nav-links');
   if (menu && links) {
@@ -520,6 +569,10 @@
       favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites,id];
       try { localStorage.setItem(WISH_KEY, JSON.stringify(favorites)); } catch (_) {}
       redrawFavorites();
+      if ($('.a15-nav-heart[aria-pressed=true]')) {
+        $$('.a15-item').forEach(card=>card.classList.toggle('is-hidden',!favorites.includes($('[data-favorite]',card).dataset.favorite)));
+        paginate();
+      }
       track('favorite_toggle', {product:id, active:favorites.includes(id)});
       return;
     }

@@ -12,7 +12,7 @@
   const rub = n => n === null || n === undefined || n === '' ? 'Цена по запросу' : formatter.format(n) + ' ₽';
   const categories = {courses:'Мастер-классы',mugs:'Кружки', trees:'Ёлки-шкатулки', ornaments:'Ёлочные игрушки', candles:'Свечи', spoons:'Ложечки', brooches:'Броши', accessories:'Аксессуары', gifts:'Подарки'};
   const fileImage = src => /^(data:|https?:|blob:)/.test(src||'') ? src : '../assets/img/' + encodeURI(src||'');
-  const $fields = ['title','slug','category','price','old-price','kind','rank','active','new','hit','featured','scents','description','long','specs','variants'];
+  const $fields = ['stock','frame','shadow','title','slug','category','price','old-price','kind','rank','active','new','hit','featured','scents','description','long','specs','variants'];
   const translit = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
   const slugify = s => s.toLowerCase().split('').map(c=>translit[c]??c).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70) || 'new-product';
   const labelPairs = rows => (rows || []).map(x => x.name + ' | ' + x.value).join('\n');
@@ -105,6 +105,8 @@
     $('title').value=p.title||'';$('slug').value=p.id||'';$('category').value=p.category||'mugs';
     $('price').value=p.price_rub??'';$('old-price').value=p.old_price_rub??'';
     $('kind').value=p.kind||'';$('rank').value=p.rank??100;
+    $('stock').value=p.stock||'';
+    $('frame').value=p.frame||'';$('shadow').value=p.shadow||'';
     $('active').checked=p.active!==false;$('new').checked=Boolean(p.new);$('hit').checked=p.status==='Хит продаж';$('featured').checked=Boolean(p.featured);$('scents').checked=Boolean(p.scents);
     $('description').value=p.description||'';$('long').value=p.long||'';
     $('specs').value=labelPairs(p.specifications);$('variants').value=variantPairs(p.variants);
@@ -122,7 +124,7 @@
     const dimensions={height_cm:numField('dim-height'),length_cm:numField('dim-length'),width_cm:numField('dim-width'),weight_g:numField('dim-weight')};
     const price=$('price').value.trim()===''?null:Number($('price').value);
     const oldPrice=$('old-price').value.trim()===''?null:Number($('old-price').value);
-    return {...old,id,title,subtitle:old.subtitle||$('kind').value.trim(),kind:$('kind').value.trim(),category:mode==='courses'?'courses':$('category').value,
+    return {...old,...(mode==="products"?{stock:$("stock").value,frame:$("frame").value,shadow:$("shadow").value}:{}),id,title,subtitle:old.subtitle||$('kind').value.trim(),kind:$('kind').value.trim(),category:mode==='courses'?'courses':$('category').value,
       price_rub:price,old_price_rub:oldPrice,rank:Number($('rank').value)||100,
       active:$('active').checked,new:$('new').checked,status:$('hit').checked?'Хит продаж':$('new').checked?'Новинка':'Авторская работа',
       scents:$('scents').checked,featured:$('featured').checked,description:$('description').value.trim(),long:$('long').value.trim(),
@@ -141,6 +143,9 @@
   }
   function preview(){
     if(mode==='packaging'){previewPackaging();return}
+    $('decoration').hidden=mode!=='products';
+    const card=document.querySelector('.preview-card');
+    for(const key of ['frame','shadow']) card.dataset[key]=mode==='products'?$(key).value:'';
     $('preview-heading').textContent='ПРЕДПРОСМОТР КАРТОЧКИ';
     $('preview-image').src=imageValue?fileImage(imageValue):'../assets/img/placeholder-product.svg';
     $('preview-title').textContent=$('title').value||'Название изделия';

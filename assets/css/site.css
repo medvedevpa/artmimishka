@@ -1,4 +1,5 @@
 @charset "UTF-8";
+@import url("cards.css");
 :root{
  --night:#161022;--night2:#251529;--plum:#3b2038;--wine:#43243d;--gold:#e6bd75;--gold-deep:#b98a4d;
  --cream:#fcf6ee;--paper:#fffdf9;--sand:#f2e5d3;--rose:#efe0d7;--ink:#30202b;--muted:#7c666b;
@@ -481,3 +482,23 @@ body{background:var(--cream)}
 .course-detail-image{border-radius:27px;overflow:hidden;border:1px solid #d9ae73;box-shadow:0 19px 45px #0e071e60;max-height:400px}
 .course-detail-image img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover}
 @media(max-width:800px){.course-detail-head{grid-template-columns:1fr;gap:22px}.course-detail-image{max-width:550px}.course-detail-image img{aspect-ratio:1.7}}
+
+:root{--cream:#fff4e5;--wine:#82081c;--paper:#fff9f2}
+body .footer.studio-footer,body .footer{background:#f2e8fa;color:#60204c}
+body .footer :is(a,p,span,small,strong,h3){color:#60204c}
+body .site-header{background:#ffead6;color:#710c13}
+body .site-header :is(a,.brand-words,.brand-words small){color:#710c13}
+body .site-header .menu-toggle span{background:#710c13}
+@media(max-width:720px){
+ body .detail-grid,body .product-story-layout{grid-template-columns:minmax(0,1fr)}
+ body .detail-info,body .detail-gallery{min-width:0;overflow-wrap:anywhere}
+}
+body .site-header .nav-links.is-open{background:#ffead6}
+body .site-header .brand-mark,body .footer .brand-mark{background:transparent url(../img/logo-bear-clean.png) center/contain no-repeat!important;color:transparent!important;box-shadow:none;border:0}
+body .site-header .brand-words strong,body .site-header .cart-trigger,body .footer .brand-words strong{color:#720e18!important;background:none;-webkit-text-fill-color:currentColor}
+body .site-header .cart-trigger svg{stroke:currentColor}
+body main .inner-hero{background:linear-gradient(125deg,#ffdfcf,#fff2dd);color:#741022}
+body main .inner-hero :is(h1,p,.breadcrumbs,.eyebrow,.breadcrumbs a){color:#741022}
+body main .inner-hero:before,body main .inner-hero:after,body .footer:before{display:none}
+.stock-label{font:600 13px/1.5 system-ui;color:#8a2530}
+@media(max-width:600px){body .site-header .brand-words small{display:none}}
