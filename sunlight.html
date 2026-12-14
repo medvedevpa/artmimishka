@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#fff6ec">
-  <title>Сиреневый сад · Примерка дизайна ART.MIMISHKA</title>
+  <title>Времена года · Макет ART.MIMISHKA</title>
   <link rel="icon" href="assets/favicon.svg">
-  <link rel="stylesheet" href="sunlight/atelier.css?v=lilac1">
+  <link rel="stylesheet" href="sunlight/atelier.css?v=seasons2">
   <script defer src="assets/data/catalog.js"></script>
   <script defer src="assets/data/courses.js"></script>
   <script defer src="assets/data/packaging.js"></script>
   <script defer src="assets/js/app.js"></script>
-  <script defer src="sunlight/preview.js?v=lilac1"></script>
+  <script defer src="sunlight/preview.js?v=seasons2"></script>
+  <script defer src="sunlight/seasons.js?v=seasons2"></script>
 </head>
 <body id="top">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -37,8 +38,22 @@
   </div>
 </header>
 <main>
+  <section id="inside" class="shell" hidden>
+    <a id="back-list"></a>
+    <div class="inside-body"></div>
+  </section>
   <section class="sun">
     <div class="portrait" role="img" aria-label="Ольга с подарками ART.MIMISHKA в цветущей сирени"></div>
+    <label class="season-choice">
+      <span id="season-name"></span>
+      <select id="season" aria-label="Сезон обложки">
+        <option value="auto">По календарю</option>
+        <option value="winter">Зима</option>
+        <option value="spring">Весна</option>
+        <option value="summer">Лето</option>
+        <option value="autumn">Осень</option>
+      </select>
+    </label>
     <div class="invitation">
       <h1>Сделано <em>с любовью</em>
         <svg viewBox="0 0 53 53" aria-hidden="true" class="sketch"><path d="M12 47C7 38-1 6 9 5Q19 3 23 25C46-7 58 16 32 33Q17 44 11 48Q24 35 33 31"/></svg>
@@ -128,13 +143,13 @@
   </div>
   <div class="shell legal">
     <span>Самозанятая Медведева О. С. · ИНН 772511962439</span>
-    <a href="privacy/index.html">Политика конфиденциальности</a>
-    <a href="oferta/index.html">Условия заказа</a>
+    <a data-document="privacy" href="?document=privacy">Политика конфиденциальности</a>
+    <a data-document="oferta" href="?document=oferta">Условия заказа</a>
   </div>
   <div class="shell preview-links">
     <span>Предпросмотр дизайна</span>
-    <a href="sunlight.html">Бестселлеры Ольги</a>
-    <a href="?look=1">Подборка из макета</a>
+    <a id="curated" href="sunlight.html">Бестселлеры Ольги</a>
+    <a id="reference" href="?look=1">Подборка из макета</a>
     <a href="#styles">Примерить оформление</a>
     <a href="#lighting">Фон бестселлеров</a>
   </div>
