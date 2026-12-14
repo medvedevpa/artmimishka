@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#fff6ec">
-  <title>Солнечная мастерская · Примерка дизайна ART.MIMISHKA</title>
+  <title>Сиреневый сад · Примерка дизайна ART.MIMISHKA</title>
   <link rel="icon" href="assets/favicon.svg">
-  <link rel="stylesheet" href="sunlight/atelier.css">
+  <link rel="stylesheet" href="sunlight/atelier.css?v=lilac1">
   <script defer src="assets/data/catalog.js"></script>
   <script defer src="assets/data/courses.js"></script>
   <script defer src="assets/data/packaging.js"></script>
   <script defer src="assets/js/app.js"></script>
-  <script defer src="sunlight/preview.js"></script>
+  <script defer src="sunlight/preview.js?v=lilac1"></script>
 </head>
 <body id="top">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -38,22 +38,41 @@
 </header>
 <main>
   <section class="sun">
-    <h1>Сделано <em>с любовью</em>
-      <svg viewBox="0 0 53 53" aria-hidden="true" class="sketch"><path d="M12 47C7 38-1 6 9 5Q19 3 23 25C46-7 58 16 32 33Q17 44 11 48Q24 35 33 31"/></svg>
-      <svg viewBox="0 0 360 23" aria-hidden="true" class="flourish"><path d="M2 19C94-14 239 34 357 6C258 39 80-4 2 19Z"/></svg>
-    </h1>
-    <p>Мастерская Ольги Медведевой</p>
-    <a class="pink" href="#catalog">В каталог <svg><use href="#arrow"/></svg></a>
+    <div class="portrait" role="img" aria-label="Ольга с подарками ART.MIMISHKA в цветущей сирени"></div>
+    <div class="invitation">
+      <h1>Сделано <em>с любовью</em>
+        <svg viewBox="0 0 53 53" aria-hidden="true" class="sketch"><path d="M12 47C7 38-1 6 9 5Q19 3 23 25C46-7 58 16 32 33Q17 44 11 48Q24 35 33 31"/></svg>
+      </h1>
+      <p>Мастерская Ольги Медведевой</p>
+      <a class="pink" href="#catalog">В каталог <svg><use href="#arrow"/></svg></a>
+    </div>
   </section>
   <nav class="categories" aria-label="Категории изделий"><div class="shell" id="ribbon"></div></nav>
   <section id="hits" class="shell" hidden>
     <div class="title-row">
       <h2>Бестселлеры</h2>
-      <div class="actions" id="turn">
-        <button aria-label="Назад"><svg><use href="#arrow"/></svg></button>
-        <button aria-label="Вперёд"><svg><use href="#arrow"/></svg></button>
+      <div class="tools">
+        <button id="light-toggle" aria-label="Оформление бестселлеров" title="Оформление бестселлеров" aria-expanded="false" aria-controls="lighting">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q9 12 2 13Q9 14 10 22Q11 14 18 13Q11 12 10 3ZM19 2v6m-3-3h6"/></svg>
+        </button>
+        <div class="actions" id="turn">
+          <button aria-label="Назад"><svg><use href="#arrow"/></svg></button>
+          <button aria-label="Вперёд"><svg><use href="#arrow"/></svg></button>
+        </div>
       </div>
     </div>
+    <form id="lighting" hidden>
+      <div class="palette" role="group" aria-label="Фон бестселлеров">
+        <button type="button" value="plain">Без фона</button>
+        <button type="button" value="blush">Пудра</button>
+        <button type="button" value="lilac">Сирень</button>
+        <button type="button" value="honey">Мёд</button>
+      </div>
+      <label>Сияние <input type="range" min="0" max="100" value="46" name="glow"></label>
+      <a href="#styles">Тени и рамки</a>
+      <button type="button" id="light-ok">Готово</button>
+      <small>Примерка для этого браузера. Каталог Ольги не изменится.</small>
+    </form>
     <div id="picked"></div>
   </section>
   <section id="catalog" class="shell">
@@ -117,8 +136,24 @@
     <a href="sunlight.html">Бестселлеры Ольги</a>
     <a href="?look=1">Подборка из макета</a>
     <a href="#styles">Примерить оформление</a>
+    <a href="#lighting">Фон бестселлеров</a>
   </div>
 </footer>
+<dialog id="quick" aria-labelledby="quick-title">
+  <button class="dismiss" aria-label="Закрыть просмотр" autofocus>×</button>
+  <div class="quick-layout">
+    <div class="quick-image"><img alt=""></div>
+    <div class="quick-info">
+      <span class="kind"></span>
+      <h2 id="quick-title"></h2>
+      <p class="story"></p>
+      <dl></dl>
+      <div class="quick-price"></div>
+      <button class="pink" type="button" data-add-cart=""><svg><use href="#bag"/></svg> В корзину</button>
+      <a class="detail">Все подробности <svg><use href="#arrow"/></svg></a>
+    </div>
+  </div>
+</dialog>
 <dialog id="fitting" aria-labelledby="fit-title">
   <button class="dismiss" aria-label="Закрыть">×</button>
   <h2 id="fit-title">Оформление карточки</h2>
@@ -126,13 +161,18 @@
     <div id="example"></div>
     <form>
       <label>Изделие<select name="product"></select></label>
-      <label>Тень<select name="shadow"><option value="">Обычная</option><option value="soft">Нежная розовая</option><option value="glow">Золотистое сияние</option><option value="deep">Глубокая</option></select></label>
+      <label>Внутренняя тень<select name="inner"><option value="">Без тени</option><option value="petal">Розовая дымка</option><option value="pearl">Жемчужный свет</option><option value="silk">Медовый шёлк</option><option value="velvet">Бархат</option></select></label>
+      <label>Внешняя тень<select name="shadow"><option value="">Обычная</option><option value="soft">Нежная розовая</option><option value="glow">Золотистое сияние</option><option value="deep">Глубокая</option></select></label>
       <label>Рамка<select name="frame"><option value="">Обычная</option><option value="rose">Розовая</option><option value="gold">Золотая</option><option value="wine">Бордовая</option></select></label>
       <label>Наличие<select name="stock"><option value="">Уточнить при заказе</option><option value="ready">В наличии</option><option value="order">Под заказ</option></select></label>
       <label class="promo-switch"><input type="checkbox" name="sale"> Пример скидки 20%</label>
+      <div class="fit-actions">
+        <button type="submit" class="pink">Применить в макете</button>
+        <button type="button" id="clear-fit">Сбросить</button>
+      </div>
     </form>
   </div>
-  <p>Это пример. Цены и оформление на сайте не изменятся. Чтобы сохранить выбор, укажите те же настройки в <a href="adminolya/">редакторе Ольги</a>.</p>
+  <p>Тени и рамка сохраняются для выбранного изделия в этом браузере. Наличие и скидка видны только в этом окне.</p>
 </dialog>
 <!-- Shared cart/checkout markup from index.html, handled by assets/js/app.js -->
 <div class="scrim" hidden="" id="scrim">

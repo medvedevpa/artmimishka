@@ -152,15 +152,110 @@
   document.addEventListener('keydown',e=>{ if (e.key==='Escape') menu(false); });
   $('#lessons').hidden = !$('.a15-course');
 
-  // A read-only fitting room: detached samples never submit prices to the real cart.
+  // Preserve the normal product URL for open-in-new-tab, sharing and the full page.
+  const quick = $('#quick');
+  function openProduct(event) {
+    const link = event.target.closest('.photo, .a15-item-name');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    const card = link.closest('.piece');
+    const product = records.get(card.querySelector('[data-favorite]').dataset.favorite);
+    const image = $('.quick-image img');
+    image.src = card.querySelector('img').src;
+    image.alt = product.title;
+    $('.quick-image').dataset.inner = card.dataset.inner || '';
+    $('#quick-title').textContent = product.title;
+    $('#quick .kind').textContent = product.kind || 'Ручная работа';
+    $('#quick .story').textContent = product.description || product.subtitle || '';
+    const specs = $('#quick dl');
+    specs.replaceChildren();
+    const specsToShow = (product.specifications || []).filter(spec =>
+      !card.querySelector('.stock-label') || spec.name?.trim().toLowerCase() !== 'наличие');
+    for (const spec of specsToShow.slice(0,3)) {
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = spec.name;
+      dd.textContent = spec.value;
+      specs.append(dt,dd);
+    }
+    const price = $('.quick-price');
+    price.replaceChildren();
+    for (const el of card.querySelectorAll('strong,del,.stock-label')) price.append(el.cloneNode(true));
+    $('#quick .detail').href = link.href;
+    const add = $('#quick [data-add-cart]');
+    add.dataset.addCart = product.id;
+    add.lastChild.textContent = product.scents || product.variants?.length ? ' Выбрать вариант' : ' В корзину';
+    quick.scrollTop = 0;
+    quick.showModal();
+  }
+  picked.addEventListener('click',openProduct);
+  items.addEventListener('click',openProduct);
+  // Close the native modal before the shared shop opens its own cart/configuration UI.
+  $('#quick [data-add-cart]').onclick = () => quick.close();
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.querySelector('.dismiss').onclick = () => dialog.close();
+    dialog.onclick = e => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+    };
+  }
+
+  // This storage is exclusive to the preview. Neither editor drafts nor prices are written.
+  const key = 'artmimishka_sunlight_design_v1';
+  let design = {};
+  try { design = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  const looks = new Map(Array.isArray(design.cards) ? design.cards.filter(Array.isArray) : []);
+  const panel = $('#lighting');
+  const hits = $('#hits');
+  const lightToggle = $('#light-toggle');
+  const swatches = [...panel.querySelectorAll('.palette button')];
+  let tint = swatches.some(el => el.value === design.tint) ? design.tint : 'blush';
+  if (Number.isFinite(design.glow)) panel.elements.glow.value = design.glow;
+  function remember() {
+    try {
+      localStorage.setItem(key,JSON.stringify({cards:[...looks],tint,glow:panel.elements.glow.valueAsNumber}));
+    } catch {
+      $('#lighting small').textContent = $('#fitting p').textContent = 'Хранилище недоступно. Изменения видны до перезагрузки страницы.';
+    }
+  }
+  function paint() {
+    hits.dataset.tint = tint;
+    panel.elements.glow.disabled = tint === 'plain';
+    hits.style.setProperty('--glow',panel.elements.glow.valueAsNumber / 100);
+    for (const b of swatches) b.setAttribute('aria-pressed',String(b.value === tint));
+  }
+  swatches.forEach(b => b.onclick = () => { tint = b.value; paint(); remember(); });
+  panel.elements.glow.oninput = paint;
+  panel.elements.glow.onchange = remember;
+  paint();
+  function showLights(open) {
+    panel.hidden = !open;
+    lightToggle.setAttribute('aria-expanded',String(open));
+    if (open) hits.scrollIntoView({block:'start'});
+    else if (location.hash === '#lighting') history.replaceState(null,'',location.pathname+location.search);
+  }
+  lightToggle.onclick = () => showLights(panel.hidden);
+  $('#light-ok').onclick = () => { showLights(false); lightToggle.focus({preventScroll:true}); };
+
+  const styleKeys = ['shadow','frame','inner'];
+  function applyLook(card,look) {
+    for (const name of styleKeys) card.dataset[name] = look[name] || '';
+  }
+  const storefrontCards = [...document.querySelectorAll('#picked .piece, #items .piece')];
+  function decorate() {
+    for (const card of storefrontCards) {
+      const id = card.querySelector('[data-favorite]').dataset.favorite;
+      applyLook(card,looks.get(id) || records.get(id));
+    }
+  }
+  decorate();
+
   const fitting = $('#fitting');
   const form = fitting.querySelector('form');
   const fields = form.elements;
   for (const id of cards.keys()) fields.product.add(new Option(records.get(id).title,id));
   if (cards.has(sample[0])) fields.product.value = sample[0];
-  fields.shadow.value = 'soft';
-  fields.frame.value = 'rose';
-  fields.stock.value = 'ready';
   function fit() {
     const id = fields.product.value;
     if (!cards.has(id)) return;
@@ -169,6 +264,7 @@
     card.inert = true;
     card.querySelectorAll('button,.stock-label,del').forEach(el => el.remove());
     card.querySelectorAll('a').forEach(el => el.removeAttribute('href'));
+    card.dataset.inner = fields.inner.value;
     card.dataset.shadow = fields.shadow.value;
     card.dataset.frame = fields.frame.value;
     const price = records.get(id).price_rub;
@@ -190,15 +286,56 @@
     }
     $('#example').replaceChildren(card);
   }
-  form.onchange = fit;
-  form.onsubmit = e => e.preventDefault();
-  fitting.querySelector('.dismiss').onclick = () => fitting.close();
+  function loadLook() {
+    const id = fields.product.value;
+    if (!cards.has(id)) return;
+    const look = looks.get(id) || records.get(id);
+    for (const name of styleKeys) fields[name].value = look[name] || '';
+    if (!looks.has(id) && !look.inner && !look.shadow && !look.frame) {
+      fields.inner.value = 'petal';
+      fields.shadow.value = 'soft';
+      fields.frame.value = 'rose';
+    }
+    fields.stock.value = records.get(id).stock || 'ready';
+    fields.sale.checked = false;
+  }
+  form.onchange = e => {
+    if (e.target === fields.product) loadLook();
+    fit();
+  };
+  function finishFit() {
+    decorate();
+    remember();
+    fitting.close();
+    const id = fields.product.value;
+    const card = storefrontCards.find(c => c.querySelector('[data-favorite]').dataset.favorite === id);
+    if (card?.hidden) {
+      choose('all');
+      expanded = true;
+      refresh();
+    }
+    card?.scrollIntoView({block:'center', inline:'center'});
+  }
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (!cards.has(fields.product.value)) return;
+    looks.set(fields.product.value,Object.fromEntries(styleKeys.map(k => [k,fields[k].value])));
+    finishFit();
+  };
+  $('#clear-fit').onclick = () => {
+    looks.delete(fields.product.value);
+    finishFit();
+  };
   fitting.onclose = () => {
     if (location.hash === '#styles') history.replaceState(null,'',location.pathname+location.search);
   };
   function openSample() {
-    if (location.hash === '#styles' && !fitting.open) {fit(); fitting.showModal();}
-    else if (location.hash !== '#styles' && fitting.open) fitting.close();
+    if (location.hash === '#lighting' && !hits.hidden) showLights(true);
+    if (location.hash === '#styles' && !fitting.open) {
+      loadLook();
+      fit();
+      fitting.showModal();
+    } else if (location.hash !== '#styles' && fitting.open) fitting.close();
   }
   window.addEventListener('hashchange',openSample);
   openSample();
