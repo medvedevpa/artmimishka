@@ -27,3 +27,32 @@
 #decoration[hidden]{display:none}
 #decoration{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));margin-block:14px}
 #decoration select{width:100%;min-width:0}
+
+.cover-panel{margin-bottom:20px;padding:15px 20px;border-radius:16px;background:#fffaf6;border:1px solid #e8d2c8;color:#54332a}
+.cover-panel summary{cursor:pointer;font-size:17px;font-weight:600}
+.cover-panel label{display:grid;gap:6px;margin:16px 0}
+.cover-panel select{min-width:0;width:100%;max-width:435px;padding:10px;border-radius:10px;border:1px solid #dab8af;background:#fff;color:inherit;font-size:15px}
+.cover-panel p{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#cover-preview{width:100%;aspect-ratio:4/1;border-radius:14px}
+@media(max-width:620px){#cover-preview{aspect-ratio:1.85}}
+#cover-preview{background-size:cover;background-position:80% 16%;aspect-ratio:2.6}
+#hits{padding:18px 22px;color:#48261b;font:22px Georgia,serif}
+#hits::before,#hits::after{inset:0}
+#hits-sample{display:flex;gap:12px;overflow:auto;padding:12px 0;font:14px system-ui}
+#hits-sample img{border-radius:12px;width:clamp(85px,28%,190px);aspect-ratio:1.3;object-fit:cover}
+#hits-glow{accent-color:#b95069}
+#decoration[hidden],.preview-badge[hidden]{display:none}
+.preview-badge{z-index:2}
+.preview-media{aspect-ratio:1.31}
+.preview-footer{flex-wrap:wrap}
+.preview-footer del{color:#805e54}
+.cover-panel,.cover-panel label,.cover-panel .field-grid,.cover-panel select,#decoration label,#decoration select{min-width:0;max-width:100%}
+@media(max-width:560px){#decoration{grid-template-columns:1fr}}
+:root{--ink:#48261b;--wine:#834641;--muted:#715249;--bg:#fffbf6}
+.topbar,.a19-gate-card{background:#fffaf4;color:var(--ink);border-color:#e8cfc0}
+.topbar{border-bottom:1px solid #e8cfc0}
+.logo,.logo small,.logo span,.topbar #status{color:var(--ink)}
+.a19-gate{background:linear-gradient(140deg,#fff1e0,#ffe0e4 54%,#eddef0)}
+.a19-gate-card{box-shadow:0 18px 58px #7739461a}
+.btn-primary,.circle-plus,.edit-tabs button.selected,.preview-badge{background:linear-gradient(130deg,#ffbfc3,#f6a9ac);color:#48261b;border-color:#f6a9ac}
+@media(max-width:760px){.topbar-inner{gap:10px}.logo small{display:none}}

@@ -6,13 +6,14 @@
   const picked = $('#picked');
   const records = new Map(window.ART_MIMISHKA_CATALOG.map(p => [p.id, p]));
   const cards = new Map();
-  const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+
 
   for (const card of items.children) {
     const id = card.querySelector('[data-favorite]').dataset.favorite;
     const product = records.get(id);
     cards.set(id, card);
     card.className = 'piece';
+    card.dataset.inner = product.inner || '';
     card.querySelector('.a15-item-photo').className = 'photo';
     card.querySelector('.a15-bag').className = 'add';
     const name = card.querySelector('.a15-item-name');
@@ -21,11 +22,10 @@
     if (card.querySelector('del')) card.classList.add('sale');
   }
 
-  // The reference arrangement is opt-in. Never replace the editor's featured flags.
-  const sample = ['kruzhka-vintazhnyy-mishka','cvetochnaya-feya','zakladki-dlya-knig','kruzhka-slonenok'];
-  const reference = new URLSearchParams(location.search).get('look') === '1';
-  const selection = reference ? sample.filter(id => cards.has(id)) :
-    [...cards.keys()].filter(id => records.get(id).featured);
+  const selection = [...cards.keys()].filter(id => records.get(id).featured);
+  window.ArtCover.paint($('.portrait'));
+  window.ArtCover.highlight($('#hits'));
+  $('#lessons').hidden = !$('.a15-course');
   $('#hits').hidden = !selection.length;
   for (const id of selection) {
     const copy = cards.get(id).cloneNode(true);
@@ -135,22 +135,15 @@
     if (category==='favorites' && event.target.closest('[data-favorite]')) refresh();
   });
   refresh();
-  // On narrow screens the shop shows a toast in place of its success modal.
-  $("#config-add").addEventListener("click", () => {
-    if (!$("#product-config").hidden) $("[data-close-config]").click();
-  });
-  const count = $('.actions [data-cart-count]');
-  const checkCount = () => {count.hidden = count.textContent.trim() === '0';};
-  new MutationObserver(checkCount).observe(count,{childList:true});
-  checkCount();
-  const toggle = $('#toggle');
-  function menu(show) {
-    $('#links').classList.toggle('open',show);
-    toggle.setAttribute('aria-expanded',String(show));
+  const anchors = {bestsellers:'hits', about:'olga', courses:'lessons', order:'steps'};
+  function followHash() {
+    const key = location.hash.slice(1);
+    if (key === 'find-items') choose('all',true);
+    if (key === 'wishlist') choose('favorites');
+    if (Object.hasOwn(anchors,key)) document.getElementById(anchors[key]).scrollIntoView();
   }
-  document.addEventListener('click',e=>menu(toggle.contains(e.target) && !$('#links').classList.contains('open')));
-  document.addEventListener('keydown',e=>{ if (e.key==='Escape') menu(false); });
-  $('#lessons').hidden = !$('.a15-course');
+  followHash();
+  window.addEventListener('hashchange',followHash);
 
   // Preserve the normal product URL for open-in-new-tab, sharing and the full page.
   const quick = $('#quick');
@@ -201,142 +194,4 @@
     };
   }
 
-  // This storage is exclusive to the preview. Neither editor drafts nor prices are written.
-  const key = 'artmimishka_sunlight_design_v1';
-  let design = {};
-  try { design = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
-  const looks = new Map(Array.isArray(design.cards) ? design.cards.filter(Array.isArray) : []);
-  const panel = $('#lighting');
-  const hits = $('#hits');
-  const lightToggle = $('#light-toggle');
-  const swatches = [...panel.querySelectorAll('.palette button')];
-  let tint = swatches.some(el => el.value === design.tint) ? design.tint : 'blush';
-  if (Number.isFinite(design.glow)) panel.elements.glow.value = design.glow;
-  function remember() {
-    try {
-      localStorage.setItem(key,JSON.stringify({cards:[...looks],tint,glow:panel.elements.glow.valueAsNumber}));
-    } catch {
-      $('#lighting small').textContent = $('#fitting p').textContent = 'Хранилище недоступно. Изменения видны до перезагрузки страницы.';
-    }
-  }
-  function paint() {
-    hits.dataset.tint = tint;
-    panel.elements.glow.disabled = tint === 'plain';
-    hits.style.setProperty('--glow',panel.elements.glow.valueAsNumber / 100);
-    for (const b of swatches) b.setAttribute('aria-pressed',String(b.value === tint));
-  }
-  swatches.forEach(b => b.onclick = () => { tint = b.value; paint(); remember(); });
-  panel.elements.glow.oninput = paint;
-  panel.elements.glow.onchange = remember;
-  paint();
-  function showLights(open) {
-    panel.hidden = !open;
-    lightToggle.setAttribute('aria-expanded',String(open));
-    if (open) hits.scrollIntoView({block:'start'});
-    else if (location.hash === '#lighting') history.replaceState(null,'',location.pathname+location.search);
-  }
-  lightToggle.onclick = () => showLights(panel.hidden);
-  $('#light-ok').onclick = () => { showLights(false); lightToggle.focus({preventScroll:true}); };
-
-  const styleKeys = ['shadow','frame','inner'];
-  function applyLook(card,look) {
-    for (const name of styleKeys) card.dataset[name] = look[name] || '';
-  }
-  const storefrontCards = [...document.querySelectorAll('#picked .piece, #items .piece')];
-  function decorate() {
-    for (const card of storefrontCards) {
-      const id = card.querySelector('[data-favorite]').dataset.favorite;
-      applyLook(card,looks.get(id) || records.get(id));
-    }
-  }
-  decorate();
-
-  const fitting = $('#fitting');
-  const form = fitting.querySelector('form');
-  const fields = form.elements;
-  for (const id of cards.keys()) fields.product.add(new Option(records.get(id).title,id));
-  if (cards.has(sample[0])) fields.product.value = sample[0];
-  function fit() {
-    const id = fields.product.value;
-    if (!cards.has(id)) return;
-    const card = cards.get(id).cloneNode(true);
-    card.hidden = false;
-    card.inert = true;
-    card.querySelectorAll('button,.stock-label,del').forEach(el => el.remove());
-    card.querySelectorAll('a').forEach(el => el.removeAttribute('href'));
-    card.dataset.inner = fields.inner.value;
-    card.dataset.shadow = fields.shadow.value;
-    card.dataset.frame = fields.frame.value;
-    const price = records.get(id).price_rub;
-    fields.sale.disabled = !(price > 0);
-    const sale = !fields.sale.disabled && fields.sale.checked;
-    card.classList.toggle('sale',sale);
-    const row = card.querySelector('.a15-item-bottom');
-    if (sale) {
-      row.querySelector('strong').textContent = money(Math.round(price * .8));
-      const old = document.createElement('del');
-      old.textContent = money(price);
-      row.append(old);
-    }
-    if (fields.stock.value) {
-      const label = document.createElement('span');
-      label.className = 'stock-label';
-      label.textContent = fields.stock.selectedOptions[0].text;
-      row.before(label);
-    }
-    $('#example').replaceChildren(card);
-  }
-  function loadLook() {
-    const id = fields.product.value;
-    if (!cards.has(id)) return;
-    const look = looks.get(id) || records.get(id);
-    for (const name of styleKeys) fields[name].value = look[name] || '';
-    if (!looks.has(id) && !look.inner && !look.shadow && !look.frame) {
-      fields.inner.value = 'petal';
-      fields.shadow.value = 'soft';
-      fields.frame.value = 'rose';
-    }
-    fields.stock.value = records.get(id).stock || 'ready';
-    fields.sale.checked = false;
-  }
-  form.onchange = e => {
-    if (e.target === fields.product) loadLook();
-    fit();
-  };
-  function finishFit() {
-    decorate();
-    remember();
-    fitting.close();
-    const id = fields.product.value;
-    const card = storefrontCards.find(c => c.querySelector('[data-favorite]').dataset.favorite === id);
-    if (card?.hidden) {
-      choose('all');
-      expanded = true;
-      refresh();
-    }
-    card?.scrollIntoView({block:'center', inline:'center'});
-  }
-  form.onsubmit = e => {
-    e.preventDefault();
-    if (!cards.has(fields.product.value)) return;
-    looks.set(fields.product.value,Object.fromEntries(styleKeys.map(k => [k,fields[k].value])));
-    finishFit();
-  };
-  $('#clear-fit').onclick = () => {
-    looks.delete(fields.product.value);
-    finishFit();
-  };
-  fitting.onclose = () => {
-    if (location.hash === '#styles') history.replaceState(null,'',location.pathname+location.search);
-  };
-  function openSample() {
-    if (location.hash === '#lighting' && !hits.hidden) showLights(true);
-    if (location.hash === '#styles' && !fitting.open) {
-      loadLook();
-      fit();
-      fitting.showModal();
-    } else if (location.hash !== '#styles' && fitting.open) fitting.close();
-  }
-  window.addEventListener('hashchange',openSample);
-  openSample();
 })();

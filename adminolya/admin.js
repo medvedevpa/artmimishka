@@ -8,11 +8,60 @@
   const published = Array.isArray(window.ART_MIMISHKA_CATALOG) ? window.ART_MIMISHKA_CATALOG : [];
   const clone = value => JSON.parse(JSON.stringify(value));
   const $ = id => document.getElementById(id);
+  const coverKey = 'artmimishka_cover_draft_v1';
+  const cover = $('cover-mode');
+  const {published:publishedCover, valid:validCover, paint:paintCover} = window.ArtCover;
+  function setCover(mode, persist=false) {
+    cover.value = validCover(mode) ? mode : publishedCover;
+    paintCover($('cover-preview'),cover.value);
+    if (!persist) return;
+    try {
+      localStorage.setItem(coverKey,cover.value);
+      status('Обложка сохранена в черновике');
+    } catch { status('Не удалось сохранить обложку в браузере. Скачайте ZIP.'); }
+  }
+  let savedCover;
+  try { savedCover=localStorage.getItem(coverKey); } catch {}
+  setCover(savedCover);
+  cover.onchange = () => setCover(cover.value,true);
+  const hitsKey = 'artmimishka_hits_draft_v1';
+  const {hits:publishedHits,normalizeHits,highlight} = window.ArtCover;
+  const tint = $('hits-tint'), glow = $('hits-glow');
+  let hits;
+  function setHits(settings,persist=false) {
+    hits = normalizeHits(settings);
+    tint.value = hits.tint;
+    glow.value = hits.glow;
+    glow.disabled = hits.tint === 'plain';
+    $('hits-strength').textContent = glow.disabled ? '' : hits.glow + '%';
+    highlight($('hits'),hits);
+    if (!persist) return;
+    try {
+      localStorage.setItem(hitsKey,JSON.stringify(hits));
+      status('Оформление бестселлеров сохранено в черновике');
+    } catch { status('Не удалось сохранить оформление в браузере. Скачайте ZIP.'); }
+  }
+  let savedHits;
+  try { savedHits=JSON.parse(localStorage.getItem(hitsKey)); } catch {}
+  setHits(savedHits || publishedHits);
+  tint.onchange = glow.oninput = () => setHits({tint:tint.value,glow:glow.valueAsNumber},true);
+  function showHits() {
+    const sample = $('hits-sample');
+    sample.replaceChildren();
+    for (const product of list.filter(x=>x.featured && x.active!==false).sort((a,b)=>(a.rank??999)-(b.rank??999))) {
+      const photo = document.createElement('img');
+      photo.alt = product.title;
+      photo.loading = 'lazy';
+      photo.src = fileImage(product.image);
+      sample.append(photo);
+    }
+    if (!sample.children.length) sample.textContent = 'Пока нет выбранных товаров';
+  }
   const formatter = new Intl.NumberFormat('ru-RU');
   const rub = n => n === null || n === undefined || n === '' ? 'Цена по запросу' : formatter.format(n) + ' ₽';
   const categories = {courses:'Мастер-классы',mugs:'Кружки', trees:'Ёлки-шкатулки', ornaments:'Ёлочные игрушки', candles:'Свечи', spoons:'Ложечки', brooches:'Броши', accessories:'Аксессуары', gifts:'Подарки'};
   const fileImage = src => /^(data:|https?:|blob:)/.test(src||'') ? src : '../assets/img/' + encodeURI(src||'');
-  const $fields = ['stock','frame','shadow','title','slug','category','price','old-price','kind','rank','active','new','hit','featured','scents','description','long','specs','variants'];
+  const $fields = ['stock','frame','shadow','inner','title','slug','category','price','old-price','kind','rank','active','new','hit','featured','scents','description','long','specs','variants'];
   const translit = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
   const slugify = s => s.toLowerCase().split('').map(c=>translit[c]??c).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70) || 'new-product';
   const labelPairs = rows => (rows || []).map(x => x.name + ' | ' + x.value).join('\n');
@@ -63,6 +112,9 @@
     $('preview-description').textContent=$('pack-description').value||'Описание упаковки появится здесь';
     $('preview-price').textContent=$('pack-price').value.trim()===''?'Цена по согласованию':Number($('pack-price').value)===0?'Бесплатно':'+'+rub(Number($('pack-price').value));
     $('preview-badge').hidden=true;
+    $('preview-old').hidden=true;
+    $('preview-stock').textContent='';
+    for (const key of ['frame','shadow','inner']) document.querySelector('.preview-card').dataset[key]='';
     setPreviewMedia([...packGalleryFiles,...$('pack-gallery').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)],packVideo||$('pack-video').value.trim());
   }
   function renderPackPhotos(){
@@ -85,6 +137,7 @@
   function uniqueId(base){let v=base,i=2;while(activeList().some(p=>p.id===v)){v=base+'-'+i++;}return v;}
   function getCurrent(){return activeList().find(p=>p.id===current)||null}
   function renderList(){
+    showHits();
     const q=$('search').value.toLowerCase().trim();
     const source=activeList();
     const matches=source.filter(p=>p.title.toLowerCase().includes(q) || p.id.includes(q));
@@ -106,7 +159,7 @@
     $('price').value=p.price_rub??'';$('old-price').value=p.old_price_rub??'';
     $('kind').value=p.kind||'';$('rank').value=p.rank??100;
     $('stock').value=p.stock||'';
-    $('frame').value=p.frame||'';$('shadow').value=p.shadow||'';
+    $('frame').value=p.frame||'';$('shadow').value=p.shadow||'';$('inner').value=p.inner||'';
     $('active').checked=p.active!==false;$('new').checked=Boolean(p.new);$('hit').checked=p.status==='Хит продаж';$('featured').checked=Boolean(p.featured);$('scents').checked=Boolean(p.scents);
     $('description').value=p.description||'';$('long').value=p.long||'';
     $('specs').value=labelPairs(p.specifications);$('variants').value=variantPairs(p.variants);
@@ -120,11 +173,23 @@
     if(activeList().some(p=>p.id===id && p.id!==previousId)){alert('Артикул уже существует. Введите другой.');return null}
     const old=getCurrent()||{};
     const specs=parsePairs($('specs').value).filter(x=>x.length>=2).map(([name,...value])=>({name,value:value.join(' | ')}));
-    const variants=parsePairs($('variants').value).filter(x=>x.length>=2).map(([name,price],i)=>({id:slugify(name)+'-'+(i+1),title:name,price_rub:Math.max(0,Number(price)||0)}));
+    // Keep existing cart selections when editing a card's appearance or price.
+    const previous = [...(old.variants || [])];
+    const reserved = new Set(previous.map(v => v.id));
+    const variants = parsePairs($('variants').value).filter(x=>x.length>=2).map(([name,price],i) => {
+      const index = previous.findIndex(v => (v.title || v.name) === name);
+      let variantId = index < 0 ? null : previous.splice(index,1)[0].id;
+      if (!variantId) {
+        let n = i + 1;
+        do { variantId = slugify(name) + '-' + n++; } while (reserved.has(variantId));
+        reserved.add(variantId);
+      }
+      return {id:variantId,title:name,price_rub:Math.max(0,Number(price)||0)};
+    });
     const dimensions={height_cm:numField('dim-height'),length_cm:numField('dim-length'),width_cm:numField('dim-width'),weight_g:numField('dim-weight')};
     const price=$('price').value.trim()===''?null:Number($('price').value);
     const oldPrice=$('old-price').value.trim()===''?null:Number($('old-price').value);
-    return {...old,...(mode==="products"?{stock:$("stock").value,frame:$("frame").value,shadow:$("shadow").value}:{}),id,title,subtitle:old.subtitle||$('kind').value.trim(),kind:$('kind').value.trim(),category:mode==='courses'?'courses':$('category').value,
+    return {...old,...(mode==="products"?{stock:$("stock").value,frame:$("frame").value,shadow:$("shadow").value,inner:$("inner").value}:{}),id,title,subtitle:old.subtitle||$('kind').value.trim(),kind:$('kind').value.trim(),category:mode==='courses'?'courses':$('category').value,
       price_rub:price,old_price_rub:oldPrice,rank:Number($('rank').value)||100,
       active:$('active').checked,new:$('new').checked,status:$('hit').checked?'Хит продаж':$('new').checked?'Новинка':'Авторская работа',
       scents:$('scents').checked,featured:$('featured').checked,description:$('description').value.trim(),long:$('long').value.trim(),
@@ -145,15 +210,19 @@
     if(mode==='packaging'){previewPackaging();return}
     $('decoration').hidden=mode!=='products';
     const card=document.querySelector('.preview-card');
-    for(const key of ['frame','shadow']) card.dataset[key]=mode==='products'?$(key).value:'';
+    for(const key of ['frame','shadow','inner']) card.dataset[key]=mode==='products'?$(key).value:'';
     $('preview-heading').textContent='ПРЕДПРОСМОТР КАРТОЧКИ';
     $('preview-image').src=imageValue?fileImage(imageValue):'../assets/img/placeholder-product.svg';
     $('preview-title').textContent=$('title').value||'Название изделия';
     $('preview-kind').textContent=$('kind').value||categories[$('category').value]||'Авторская работа';
     $('preview-description').textContent=$('description').value||'Описание появится здесь';
     $('preview-price').textContent=rub($('price').value.trim()===''?null:Number($('price').value));
-    $('preview-badge').hidden=!$('new').checked&&!$('hit').checked;
-    $('preview-badge').textContent=$('hit').checked?'Хит продаж':'Новинка';
+    const sale = mode === 'products' && $('price').value !== '' && Number($('old-price').value) > Number($('price').value);
+    $('preview-old').hidden = !sale;
+    $('preview-old').textContent = sale ? rub(Number($('old-price').value)) : '';
+    $('preview-stock').textContent = mode === 'products' && $('stock').value ? $('stock').selectedOptions[0].textContent : '';
+    $('preview-badge').hidden=!sale&&!$('new').checked&&!$('hit').checked;
+    $('preview-badge').textContent=sale?'Акция':$('hit').checked?'Хит продаж':'Новинка';
     setPreviewMedia([...extraPhotos,...$('gallery-urls').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)],productVideo||$('product-video').value.trim());
     const vid=$('product-video-preview');vid.hidden=!productVideo;if(productVideo)vid.src=/^(data:|https?:|blob:)/.test(productVideo)?productVideo:'../'+productVideo;else vid.removeAttribute('src');
   }
@@ -226,29 +295,34 @@
     const p=clone(getCurrent());p.id=uniqueId(p.id+'-copy');p.title=p.title+' — копия';p.rank=Math.max(0,...list.map(x=>x.rank||0))+1;
     activeList().push(p);if(mode==='courses')saveExtra();else safeStore();select(p.id);
   });
-  $('export-backup').addEventListener('click',()=>{if(mode!=='packaging'&&!save())return;download('artmimishka-catalog-backup.json',JSON.stringify({products:list,courses,packaging},null,2),'application/json;charset=utf-8')});
+  $('export-backup').addEventListener('click',()=>{if(mode!=='packaging'&&!save())return;download('artmimishka-catalog-backup.json',JSON.stringify({products:list,courses,packaging,cover:cover.value,hits},null,2),'application/json;charset=utf-8')});
   $('export-publish').addEventListener('click',()=>{
     if(mode!=='packaging'&&!save())return;
     // Export executable static data, which works from file:// and GitHub Pages without a backend.
     const js='/* ART MIMISHKA: файл каталога, созданный в редакторе */\nwindow.ART_MIMISHKA_CATALOG = '+JSON.stringify(list,null,2)+';\n';
     const blob=zipFiles([
       ['assets/data/catalog.js',js],
+      ['assets/data/cover.js','window.ART_MIMISHKA_COVER = '+JSON.stringify(cover.value)+';\nwindow.ART_MIMISHKA_HITS = '+JSON.stringify(hits)+';\n'],
       ['assets/data/courses.js','window.ART_MIMISHKA_COURSES = '+JSON.stringify(courses,null,2)+';\n'],
       ['assets/data/packaging.js','window.ART_MIMISHKA_PACKAGING = '+JSON.stringify(packaging,null,2)+';\n']
     ]);
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='artmimishka-dannye-dlya-github.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
-    status('Скачан ZIP с тремя файлами для assets/data/');
+    status('Скачан ZIP с четырьмя файлами для assets/data/');
   });
   $('import-backup').addEventListener('change',async e=>{
     const file=e.target.files?.[0];if(!file)return;
     try {const data=JSON.parse(await file.text());const products=Array.isArray(data)?data:data.products;if(!Array.isArray(products)||!products.every(p=>typeof p.id==='string'&&typeof p.title==='string'))throw Error('bad');
       if(!confirm(`Заменить текущие черновики каталогом из ${products.length} товаров?`))return;
-      list=products;if(!Array.isArray(data)){courses=Array.isArray(data.courses)?data.courses:courses;packaging=Array.isArray(data.packaging)?data.packaging:packaging;saveExtra()}safeStore();if(list.length)select(list[0].id);else add();
+      if (data.hits) setHits(data.hits,true);
+      if (validCover(data.cover)) setCover(data.cover,true);
+      list=products;if(!Array.isArray(data)){courses=Array.isArray(data.courses)?data.courses:courses;packaging=Array.isArray(data.packaging)?data.packaging:packaging;saveExtra()}safeStore();chooseTab('products');showHits();
     } catch(_) {alert('Это не резервная копия каталога ART MIMISHKA в формате JSON')}e.target.value='';
   });
   $('restore-published').addEventListener('click',()=>{
     if(!confirm('Отменить локальные изменения и вернуть опубликованный каталог?'))return;
-    list=clone(published);courses=clone(publishedCourses);packaging=clone(publishedPackaging);saveExtra();safeStore();if(list.length)select(list[0].id);else add();
+    setCover(publishedCover,true);
+    setHits(publishedHits,true);
+    list=clone(published);courses=clone(publishedCourses);packaging=clone(publishedPackaging);saveExtra();safeStore();chooseTab('products');showHits();
   });
   if(list.length)select(list[0].id);else add();
 })();

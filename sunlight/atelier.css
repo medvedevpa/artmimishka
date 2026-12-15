@@ -1,5 +1,6 @@
+@import url("cover.css?v=seasons4");
 @import url('../assets/css/site.css') layer(shop);
-@import url('../assets/css/polish-v16.css') layer(shop);
+@import url('../assets/css/polish-v16.css?v=seasons4') layer(shop);
 @font-face{font-family:great-vibes;src:url(fonts/great-vibes-latin-400-normal.woff2) format('woff2');font-display:swap}
 @font-face{font-family:great-vibes;src:url(fonts/great-vibes-cyrillic-400-normal.woff2) format('woff2');font-display:swap}
 @font-face{font-family:prata;src:url(fonts/prata-latin-400-normal.woff2) format('woff2');font-display:swap}
@@ -36,11 +37,7 @@ header{background:#fffaf4;border-bottom:1px solid #e8d5c7;position:relative;z-in
 #wishes[aria-pressed=true] svg{fill:#df7380}
 #toggle{display:none}
 /* One continuous panorama. On phones the copy sits above the portrait. */
-.sun[data-season="winter"]{--photo:url(winter.webp);background:#faece9}
-.sun[data-season="summer"]{--photo:url(summer.webp);background:#fff2df}
-.sun[data-season="autumn"]{--photo:url(autumn.webp);background:#ffe5d2}
 .sun{
-  --photo:url(lilac.webp);
   position:relative;isolation:isolate;overflow:hidden;text-align:center;
   width:min(92%,1396px);margin:18px auto 0;border-radius:20px;
   height:clamp(252px,22.4vw,340px);background:#f9e3db;
@@ -93,7 +90,7 @@ h2,.a15-course h3{font:400 clamp(28px,2.7vw,39px)/1.22 var(--serif);letter-spaci
 .piece:is([data-frame]:not([data-frame=""]),[data-shadow]:not([data-shadow=""]),[data-inner]:not([data-inner=""])) .add{right:9px;bottom:10px}
 #catalog,#lessons,#steps{margin-block:clamp(36px,4vw,76px)}
 #filters{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:24px}
-#filters button,#sort,#term,.fitting-grid select{background:#fffaf4;border:1px solid #dab3a4;font:15px/1.4 var(--sans);border-radius:28px;min-height:42px;padding:8px 17px}
+#filters button,#sort,#term{background:#fffaf4;border:1px solid #dab3a4;font:15px/1.4 var(--sans);border-radius:28px;min-height:42px;padding:8px 17px}
 #filters button:hover,#filters [aria-pressed=true]{background:var(--petal);border-color:#e4a5a4}
 #catalog{position:relative}
 #options{display:none}
@@ -121,21 +118,11 @@ h2,.a15-course h3{font:400 clamp(28px,2.7vw,39px)/1.22 var(--serif);letter-spaci
 #steps .pink{margin:auto;font-size:20px}
 footer{background:#f3eaf6;padding:32px 0 22px}
 footer .shell,footer nav{gap:14px 26px;flex-wrap:wrap}
-footer .legal,footer .preview-links{font-size:13px;margin-top:22px;padding-top:16px;border-top:1px solid #e3cdda}
-footer .preview-links{justify-content:flex-start}
-.preview-links a,#fitting p a{text-decoration:underline;text-underline-offset:3px}
+footer .legal{font-size:13px;margin-top:22px;padding-top:16px;border-top:1px solid #e3cdda}
 dialog{border:none;border-radius:24px;width:min(730px,95vw);max-width:95vw;background:var(--bg);color:var(--ink);padding:30px}
 dialog::backdrop{background:#361e226e;backdrop-filter:blur(4px)}
 body:has(dialog[open]){overflow:hidden}
 .dismiss{position:absolute;top:5px;right:6px}
-#fitting h2{font-size:clamp(21px,3vw,32px);padding-right:16px}
-#fitting p{font-size:14px;margin-top:24px}
-.fitting-grid{display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:32px;margin-top:20px}
-.fitting-grid>*{min-width:0}
-.fitting-grid label{display:block;font:14px var(--sans);margin-bottom:10px}
-.fitting-grid select{display:block;width:100%;padding-inline:10px;margin-top:4px}
-.promo-switch input{width:18px;height:18px;vertical-align:middle;accent-color:var(--rose-ink)}
-#example .a15-item-bottom,#example .a15-item-name{margin-right:0;padding-right:0}
 .pill-wine,.success-symbol,.a18-toast button,.a18-toast .a18-toast-mark{background:var(--petal);color:var(--ink);border-color:transparent}
 .pill-outline{background:#fff9f3;color:var(--ink);border-color:#c49588}
 .cart-success h2,.checkout-dialog h2,.config-dialog h2,.cart-drawer h2{font-size:clamp(24px,2vw,32px)}
@@ -211,38 +198,17 @@ body:has(dialog[open]){overflow:hidden}
   #steps ol{text-align:left;gap:16px 9px;font-size:14px}
   #steps li{justify-content:start}
   dialog{padding:22px 14px}
-  .fitting-grid{grid-template-columns:1fr;gap:16px;margin-top:12px}
-  #example{width:min(220px,70vw);margin:auto}
-  #example .photo{aspect-ratio:1.45}
-  #example .a15-item-info{min-height:0;gap:1px;padding:7px 10px}
-  #example .a15-item-bottom{min-height:25px}
-  .fitting-grid label{min-width:0;margin:0;font-size:13px}
-  .fitting-grid label:first-child,.promo-switch{grid-column:span 2}
-  .fitting-grid select{font-size:13px;padding:6px;min-height:38px;text-overflow:ellipsis}
-  #fitting p{font-size:13px;margin-top:16px}
 }
 @media(prefers-reduced-motion:reduce){html,#picked{scroll-behavior:auto}*{transition:none!important}}
 /* The shared backdrop uses z-index 1002, including for configuration and checkout. */
 .config-dialog,.checkout-dialog{z-index:1004}
 .scrim{background:#38221a77}
-#fitting .dismiss{border-radius:50%;width:36px;height:36px;margin:6px;outline-offset:0}
 #picked{justify-content:safe center}
 #ribbon:empty,.categories:not(:has(button)){display:none}
-#fitting .promo-switch:has(input:disabled){opacity:.6}
-#example .piece{max-width:320px}
 @media(min-width:1251px){
   #picked:has(>:nth-child(3):last-child) .photo{aspect-ratio:1.55}
 }
 
-/* Fitting room and highlights. Place the inset above the photo, under the sale and heart. */
-[data-inner="pearl"]{--inset-color:#fffdf9ed}
-[data-inner="silk"]{--inset-color:#edb465ac}
-[data-inner="petal"]{--inset-color:#df7087a8}
-[data-inner="velvet"]{--inset-color:#51273991}
-.piece[data-inner]:not([data-inner=""]) .photo::before,.quick-image[data-inner]:not([data-inner=""])::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
-  box-shadow:inset 0 0 26px 4px var(--inset-color),inset 0 0 5px var(--inset-color)
-}
 .piece[data-inner]:not([data-inner=""]){isolation:isolate}
 .piece[data-inner]:not([data-inner=""])::before{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
@@ -250,45 +216,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 .sale .photo::after,.a15-heart{z-index:2}
 .piece .photo{isolation:isolate}
-#fitting{width:min(810px,95vw)}
-.fitting-grid{grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr)}
-.fitting-grid form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.fitting-grid label{min-width:0;margin:0}
-.fitting-grid select{font-size:14px;text-overflow:ellipsis}
-.fitting-grid label:first-child,.promo-switch,.fit-actions{grid-column:1/-1}
-.fit-actions{display:flex;align-items:center;gap:14px;font-size:14px}
-.fit-actions .pink{font-size:14px;padding:10px 17px}
-#clear-fit,#lighting a{text-decoration:underline;text-underline-offset:4px}
-#fitting p,#lighting small{color:#7a5650}
-#hits{position:relative;isolation:isolate;display:flow-root;--tint:#ffd5da;--shine:#ffe7c0}
-#hits[data-tint=lilac]{--tint:#e5cff6;--shine:#ffc3d5}
-#hits[data-tint=honey]{--tint:#ffdda5;--shine:#ffc795}
-#hits::before,#hits::after{
-  position:absolute;content:"";inset:0 max(-2.8vw,-38px) -22px;z-index:-1;
-  pointer-events:none;mask-image:linear-gradient(transparent,#000 22%,#000 85%,transparent);border-radius:26px;
-  transition:opacity .32s,background-color .42s
-}
-#hits::before{background-color:var(--tint);opacity:.32}
-#hits::after{background:radial-gradient(ellipse at 86% 30%,var(--shine),transparent 47%),
-  radial-gradient(ellipse at 18% 68%,var(--tint),transparent 55%);opacity:var(--glow)}
-#hits[data-tint=plain]::before,#hits[data-tint=plain]::after{opacity:0}
-.tools,#lighting,.palette,#lighting label,.palette button{display:flex;align-items:center}
-#light-toggle{display:grid;place-items:center;width:42px;height:42px;color:#a26935;border-radius:50%}
-#light-toggle svg{width:24px;height:24px}
-#light-toggle:hover,#light-toggle[aria-expanded=true]{background:#ffe5de}
 #turn button{font-size:19px}
-#lighting{position:relative;z-index:1;flex-wrap:wrap;justify-content:center;gap:14px 26px;background:#fffdf9de;
-  border:1px solid #eddbd0;border-radius:18px;padding:14px;margin-bottom:22px;font-size:14px}
-.palette,#lighting label{gap:9px}
-.palette button,#light-ok{padding:9px 14px;border:1px solid #eadbd2;border-radius:26px;gap:8px}
-.palette button::before{content:'';border-radius:50%;width:17px;height:17px;background:#fff;border:1px solid #5b332515}
-.palette [value=lilac]::before{background:#e5cff6}
-.palette [value=blush]::before{background:#ffc9d3}
-.palette [value=honey]::before{background:#ffdda5}
-.palette button[aria-pressed=true]{border-color:#b87b6d;background:white}
-#lighting input{accent-color:#c46178;width:125px}
-#light-ok{background:var(--petal);border-color:transparent;padding-inline:24px}
-#lighting small{width:100%;text-align:center;font-size:13px}
 
 /* Product quick view */
 #quick{padding:0;width:min(910px,94vw);background:#fffbf6}
@@ -313,44 +241,29 @@ dialog{max-height:92dvh;overscroll-behavior:contain;box-shadow:0 24px 80px #4216
 .detail{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;padding:14px 0 0}
 .detail svg{width:23px;height:17px}
 @media(max-width:850px){
-  .fitting-grid{grid-template-columns:40% 1fr;gap:18px}
-  .palette{flex-wrap:wrap;justify-content:center}
   .quick-info{padding:46px 22px 24px}
 }
 @media(max-width:720px){
-  .quick-layout,.fitting-grid{grid-template-columns:1fr}
+  .quick-layout{grid-template-columns:1fr}
   .quick-image{min-height:0;height:min(65vw,36dvh)}
   .quick-info{padding:18px 20px 24px}
   #quick h2{margin:6px 0 10px}
   .story{font-size:14px}
   .quick-info dl{margin:12px 0;font-size:13px}
   .quick-price{padding-top:12px}
-  #example{width:min(220px,70vw);margin:auto}
-  #fitting{padding:22px 16px}
-  .fitting-grid form{gap:9px}
-  .fitting-grid select{font-size:13px;min-height:38px;padding:6px}
-  .fit-actions{justify-content:space-between;font-size:13px;gap:4px}
-  .fit-actions .pink{padding:9px 13px}
-  #lighting{gap:12px 16px;padding:12px}
-  .palette{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}
-  .palette button{padding:8px 10px;font-size:13px}
-  #lighting small{font-size:12px}
-  #light-toggle{width:34px}
-  #light-toggle svg{width:21px;height:21px}
 }
 @media(max-width:360px){
   .title-row h2{font-size:21px}
   #turn button{width:31px}
   .tools .actions{gap:0}
   .a15-item-bottom strong{font-size:14px}
-  .fit-actions .pink{font-size:13px}
 }
 @media(prefers-reduced-motion:no-preference){
   @keyframes arrive{from{opacity:0;transform:translateY(12px)}}
   @keyframes unfold{from{opacity:0;transform:translateY(20px) scale(.96)}}
   @keyframes veil{from{background:transparent;backdrop-filter:blur(0)}}
   @keyframes draw{from{stroke-dashoffset:170}to{stroke-dashoffset:0}}
-  .invitation h1,.invitation p,.invitation .pink,.quick-info,#lighting{animation:arrive .53s cubic-bezier(.2,.7,.25,1) backwards}
+  .invitation h1,.invitation p,.invitation .pink,.quick-info{animation:arrive .53s cubic-bezier(.2,.7,.25,1) backwards}
   .invitation p,.quick-info{animation-delay:.09s}
   .invitation .pink{animation-delay:.16s}
   .sketch path{stroke-dasharray:170;animation:draw 1.05s .4s ease backwards}
@@ -365,20 +278,9 @@ dialog{max-height:92dvh;overscroll-behavior:contain;box-shadow:0 24px 80px #4216
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
-/* Only the preview exposes the seasonal switch. */
-.season-choice{display:flex;align-items:center;gap:8px;position:absolute;left:15px;bottom:14px;
-  padding:8px 13px;border-radius:20px;background:#fffdf6e8;font:13px var(--sans);color:var(--ink);
-  box-shadow:0 2px 10px #51223212}
-.season-choice::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
-#season{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.season-choice:focus-within{outline:2px solid #a95064}
-@media(min-width:721px) and (max-width:1020px){
-  .season-choice{bottom:9px;left:auto;right:9px}
-}
 @media(max-width:720px){
-  .season-choice{left:10px;bottom:10px;padding:8px 10px;font-size:12px}
   .portrait{background-position:88% 32%}
-  .sun::after{mask-image:linear-gradient(110deg,black,transparent 82%)}
+  .sun::after{mask-image:linear-gradient(110deg,black,transparent 82%),linear-gradient(black 66%,transparent);mask-composite:intersect}
 }
 #inside{padding:24px 0 clamp(56px,8vw,116px);min-height:70vh}
 #back-list{display:inline-flex;align-items:center;gap:10px;min-height:40px;color:#86534b;font-size:15px;margin-bottom:16px}
@@ -447,3 +349,10 @@ dialog{max-height:92dvh;overscroll-behavior:contain;box-shadow:0 24px 80px #4216
   #a18-packing-choice{font-size:13px;padding:10px 6px}
   #cart-drawer,#checkout-dialog{padding:18px 14px}
 }
+
+#inside .inside-document .pink{margin-top:24px}
+#inside .inside-document .legal-warning{background:#fff1e9;padding:16px;border-radius:12px}
+#inside .inside-document p{margin-block:14px}
+.inside-copy{min-width:0;overflow-wrap:anywhere}
+.inside-actions .pink{min-width:0}
+.inside-layout:not(.lesson) .inside-media>img{width:auto;max-width:100%;aspect-ratio:auto;margin:auto}

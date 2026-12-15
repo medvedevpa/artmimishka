@@ -39,8 +39,8 @@
     'checkout-dialog': 'checkout-scrim',
     'product-config': 'config-scrim'
   };
-  const prefix = /\/(products|courses)\//.test(location.pathname) ? '../../' :
-    /\/(catalog|privacy|oferta|nalichie|kukolkahanna|volshebnyefei|rozhdestvenskayaprincessa)\//.test(location.pathname) ? '../' : '';
+  const prefix = document.body.dataset.root || '';
+  if (!PACKAGING.some(pack => pack.id === chosenPackaging)) chosenPackaging = PACKAGING[0]?.id;
   const rub = n => n == null ? 'Цена уточняется' : new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
   const htmlEscape = value => String(value ?? '').replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   const productImage = p => {
@@ -56,7 +56,6 @@
   const decoration = p => `data-frame="${htmlEscape(p.frame||'')}" data-shadow="${htmlEscape(p.shadow||'')}"`;
   function renderCatalog() {
     const grid = $('.a15-catalog-grid');
-    const otherGrid = $('.studio-products-grid:not(.a15-catalog-grid)');
     const visible = CATALOG.slice().sort((a,b) => (a.rank ?? 999) - (b.rank ?? 999));
     if (grid) grid.innerHTML = visible.map((p,i) => {
       const href = productHref(p), name=htmlEscape(p.title), image=htmlEscape(productImage(p));
@@ -66,24 +65,6 @@
         <a class="a15-item-photo" href="${href}" aria-label="Подробнее: ${name}"><img src="${image}" alt="${name} — фотография изделия" loading="lazy" decoding="async"></a>
         <button class="a15-heart" data-favorite="${htmlEscape(p.id)}" type="button" aria-label="В избранное: ${name}" aria-pressed="false">♡</button>
         <div class="a15-item-info"><a class="a15-item-name" href="${href}">${name}</a>${stockLabel(p)}<div class="a15-item-bottom"><strong>${price}</strong>${old}<button type="button" class="a15-bag" data-add-cart="${htmlEscape(p.id)}" aria-label="Добавить в корзину: ${name}">${bagSvg}</button></div></div></article>`;
-    }).join('');
-    if (otherGrid) otherGrid.innerHTML = visible.map((p,i) => {
-      const href = productHref(p), name=htmlEscape(p.title), image=htmlEscape(productImage(p));
-      const price=PRODUCTS[p.id].price == null ? 'Цена по запросу' : rub(PRODUCTS[p.id].price);
-      const old = Number(p.old_price_rub)>Number(p.price_rub) && p.price_rub!==null ? `<del class="a16-old-price">${rub(Number(p.old_price_rub))}</del>` : '';
-      return `<article class="product-card studio-card" ${decoration(p)} data-category="${htmlEscape(p.category)} ${p.scents?'candles':''}" data-new="${p.new?'true':'false'}" data-title="${name}" data-rank="${p.rank??i+1}" data-price="${PRODUCTS[p.id].price??99999999}">
-         <a class="product-image" href="${href}" aria-label="Подробнее: ${name}"><img alt="${name}" src="${image}" loading="lazy" decoding="async"></a>
-         <div class="product-info"><span class="product-category">${htmlEscape(p.kind||p.subtitle||'Ручная работа')}</span><h3><a href="${href}">${name}</a></h3>${stockLabel(p)}<div class="product-foot"><span class="price-now">${price}</span>${old}<button class="cart-mini" data-add-cart="${htmlEscape(p.id)}" type="button" aria-label="Добавить в корзину: ${name}">${bagSvg}</button></div></div></article>`;
-    }).join('');
-  }
-  function renderBestsellers() {
-    const grid=$('.a15-best-grid');
-    if(!grid)return;
-    const featured=CATALOG.filter(p=>p.featured).sort((a,b)=>(a.rank??999)-(b.rank??999));
-    const ordered=[...featured,...CATALOG.filter(p=>!p.featured).sort((a,b)=>(a.rank??999)-(b.rank??999))];
-    grid.innerHTML=ordered.slice(0,3).map(p=>{
-      const title=htmlEscape(p.title),href=productHref(p),src=htmlEscape(productImage(p));
-      return `<article class="a15-bestseller" ${decoration(p)}><a class="a15-bestseller-img" href="${href}"><img src="${src}" alt="${title}" loading="eager"></a><div class="a15-bestseller-copy"><a class="a15-bestseller-name" href="${href}">${title}</a>${stockLabel(p)}<div class="a15-bestseller-price">${rub(PRODUCTS[p.id].price)}</div><button type="button" class="a15-best-buy" data-add-cart="${htmlEscape(p.id)}" aria-label="В корзину: ${title}">${bagSvg}</button></div><button type="button" class="a15-best-heart" data-favorite="${htmlEscape(p.id)}" aria-label="В избранное: ${title}" aria-pressed="false">♡</button></article>`;
     }).join('');
   }
   function renderCourses(){
@@ -95,58 +76,7 @@
     }).join('');
   }
   renderCourses();
-  function refreshProductDetail() {
-    const slug = /\/products\/([^/]+)\//.exec(location.pathname)?.[1];
-    const id = slug === 'view' ? new URLSearchParams(location.search).get('id') : slug;
-    if (!id || !PRODUCTS[id]) return;
-    const product = PRODUCTS[id]; const p = product.source;
-    document.title = p.title + ' — ART MIMISHKA';
-    const img = $('.detail-gallery img');
-    if (img) {img.src=productImage(p);img.alt=p.title+' — фотография изделия';}
-    const detailGallery=$('.detail-gallery');
-    if(detailGallery){
-      detailGallery.querySelectorAll('.a20-gallery-strip,.a20-detail-video').forEach(el=>el.remove());
-      const gallery=Array.isArray(p.gallery)?p.gallery.filter(Boolean).slice(0,12):[];
-      if(gallery.length){
-        const strip=document.createElement('div');strip.className='a20-gallery-strip';
-        const sources=[p.image,...gallery];
-        sources.forEach((src,i)=>{
-          const btn=document.createElement('button');btn.type='button';btn.className='a20-gallery-thumb';btn.setAttribute('aria-label','Показать фото '+(i+1));
-          const thumb=document.createElement('img');thumb.alt='';thumb.src=productImage({image:src});thumb.loading='lazy';btn.append(thumb);
-          if(i===0)btn.classList.add('active');
-          btn.addEventListener('click',()=>{if(img){img.src=thumb.src;img.alt=p.title+' — фото '+(i+1)}strip.querySelectorAll('button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')});
-          strip.append(btn);
-        });detailGallery.append(strip);
-      }
-      if(p.video){const video=document.createElement('video');video.className='a20-detail-video';video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','Видео изделия');video.src=/^(data:|https?:|blob:)/.test(p.video)?p.video:prefix+p.video;detailGallery.append(video)}
-    }
-    const h1 = $('.detail-info h1');if(h1)h1.textContent=p.title;
-    const sub=$('.detail-subtitle');if(sub)sub.textContent=p.description || '';
-    const summary=$('.detail-info > p:not(.detail-subtitle):not(.helper)');if(summary)summary.textContent=p.description || p.long || '';
-    const kind=$('.detail-info .eyebrow');if(kind)kind.textContent=(p.kind||'Авторская работа')+' · ART MIMISHKA';
-    const priceInfo=$('.detail-meta');
-    if(priceInfo){priceInfo.replaceChildren();
-      const d=p.dimensions||{};const dims=[['Высота',d.height_cm,'см'],['Длина',d.length_cm,'см'],['Ширина',d.width_cm,'см'],['Вес',d.weight_g,'г']].filter(x=>x[1]!=null&&x[1]!==''&&Number(x[1])>0).map(([name,n,unit])=>[name,String(n)+' '+unit]);
-      const rows=[['Стоимость',rub(product.price)],...dims,...(p.specifications||[]).filter(o=>!dims.some(d=>d[0].toLowerCase()===String(o.name).toLowerCase())).map(o=>[o.name,o.value]), ['Наличие и сроки',stockText(p)||'Уточняются при заказе']];
-      for (const [label,value] of rows) {const row=document.createElement('div');const sp=document.createElement('span');sp.textContent=label;const strong=document.createElement('strong');strong.textContent=value;row.append(sp,strong);priceInfo.append(row);}
-    }
-    const story = $('.product-story-main');
-    if (story){const ps=$$('p',story);if(ps[0])ps[0].textContent=p.long||p.description||'';if(ps[1])ps[1].remove();}
-    $$('[data-add-cart]', $('.detail-actions')||document).forEach(el=>el.dataset.addCart=id);
-  }
-  function refreshCourseDetail(){
-    if(!/\/courses\/view\//.test(location.pathname))return;
-    const course=COURSES.find(p=>p.id===new URLSearchParams(location.search).get('id'));
-    const main=$('#course-content');if(!main)return;
-    if(!course){main.textContent='Мастер-класс не найден';return}
-    document.title=course.title+' — ART MIMISHKA';
-    const h=$('h1',main),img=$('img',main),d=$('.course-description',main),pr=$('.course-price',main);
-    if(h)h.textContent=course.title;if(img){img.src=productImage(course);img.alt=course.title}if(d)d.textContent=course.long||course.description||'';if(pr)pr.textContent=course.price_rub==null?'Стоимость уточняется':rub(course.price_rub);
-  }
-  refreshCourseDetail();
   renderCatalog();
-  renderBestsellers();
-  refreshProductDetail();
   const clampQuantity = n => Math.max(0, Math.min(99, Number.isInteger(n) ? n : 0));
   let cart = [];
   let currentConfig = null;
@@ -220,7 +150,11 @@
     setClose(false);
     const element = document.getElementById(id);
     if (!element) return;
+    const packing = $('#a18-packaging');
+    const target = {'cart-drawer':'#cart-total','cart-success':'#success-total','checkout-dialog':'#checkout-text'}[id];
+    if (packing && target) $(target).before(packing);
     element.hidden = false;
+    element.scrollTop = 0;
     const backdrop = document.getElementById(scrimFor[id]);
     if (backdrop) backdrop.hidden = false;
     document.body.classList.add('no-scroll');
@@ -248,7 +182,7 @@
     if (label) label.textContent = name + ' — ' + rub(unitPrice(row));
     renderSuccessSummary();
     if (matchMedia('(max-width: 700px)').matches) showMobileToast();
-    else displayModal('cart-success', '[data-checkout]');
+    else displayModal('cart-success', '[data-close-success]');
     track('add_to_cart', {product: id, variant: row.variant, scent: row.scent, price: unitPrice(row)});
   }
   let toastTimeout;
@@ -271,7 +205,7 @@
       body.append(node('span','',row.quantity+' шт. · '+(unitPrice(row)==null?'Цена по запросу':rub(unitPrice(row)*row.quantity))));
       item.append(img,body);area.append(item);
     });
-    if(total)total.textContent=hasUnknown()?'В корзине '+count()+' шт. · известная сумма '+rub(sumKnown()):'В корзине '+count()+' шт. · итого '+rub(sumKnown());
+    if (total) total.textContent = $('#cart-total').textContent;
   }
   function openConfig(id) {
     const p = PRODUCTS[id];
@@ -324,6 +258,7 @@
     const variant = PRODUCTS[id].variants ? ($('#variant-select')?.value || 'set') : '';
     const scent = PRODUCTS[id].scents ? ($('#scent-select')?.value || AROMA_LATER) : '';
     currentConfig = null;
+    setClose();
     addLine(id, variant, scent);
   }
   function adjustRow(index, diff) {
@@ -386,6 +321,8 @@
       packPreview.after(details);
       const existing=$$('.a19-pack-details',packing).filter(x=>x!==details);existing.forEach(el=>el.remove());}
     if(total && pack && totalItems && !hasUnknown() && pack.price_rub!=null)total.textContent=`Предварительная сумма: ${rub(sumKnown()+Number(pack.price_rub||0))} (с упаковкой)`;
+    if (!$('#cart-success').hidden) $('#success-total').textContent = total.textContent;
+    if (!$('#checkout-dialog').hidden) $('#checkout-text').value = messageText();
     const check = $('[data-checkout]', $('#cart-drawer'));
     if (check) check.disabled = totalItems === 0;
   }
@@ -406,30 +343,19 @@
     });
     const pack=PACKAGING.find(p=>p.id===chosenPackaging);
     if(pack){message.push('Упаковка: '+pack.title+(pack.price_rub==null?' (стоимость уточняется)':pack.price_rub>0?' (+'+rub(pack.price_rub)+')':' (без доплаты)'));if(pack.description)message.push('   '+pack.description);message.push('')}
-    message.push(hasUnknown() ? (sumKnown() ? `Известная часть суммы: ${rub(sumKnown())}` : 'Итоговая сумма: уточняется') : pack?.price_rub==null ? `Предварительная сумма за изделия: ${rub(sumKnown())} · упаковка уточняется` : `Предварительная сумма с упаковкой: ${rub(sumKnown()+Number(pack?.price_rub||0))}`);
+    message.push(hasUnknown() ? (sumKnown() ? `Известная часть суммы: ${rub(sumKnown())}` : 'Итоговая сумма: уточняется') : pack && pack.price_rub==null ? `Предварительная сумма за изделия: ${rub(sumKnown())} · упаковка уточняется` : !pack ? `Предварительная сумма: ${rub(sumKnown())}` : `Предварительная сумма с упаковкой: ${rub(sumKnown()+Number(pack?.price_rub||0))}`);
     message.push('');
     if (cart.some(r => r.scent && r.scent !== AROMA_LATER)) {
       message.push('Пожалуйста, подтвердите наличие выбранных ароматов. Если какой-то закончился, предложите замену.');
     }
     message.push('Подскажите, пожалуйста, наличие изделий, итоговую стоимость, сроки изготовления и варианты доставки.');
     message.push('');
-    message.push('Список составлен на artmimishka.ru. Оплата согласуется отдельно.');
+    message.push('Список составлен на сайте ART.MIMISHKA. Оплата согласуется отдельно.');
     return message.join('\n');
   }
   function openCheckout() {
     if (!count()) { openCart(); return; }
     previousFocus = document.activeElement;
-    // Packaging can also be chosen when checkout opens directly from the success dialog.
-    let checkoutPacking=$('#a18-checkout-packing');
-    if(!checkoutPacking && PACKAGING.length){
-      const checkout=$('#checkout-dialog');
-      const label=node('label','a18-checkout-pack-label','Упаковка заказа');label.htmlFor='a18-checkout-packing';
-      checkoutPacking=node('select','a18-checkout-packing');checkoutPacking.id='a18-checkout-packing';
-      for(const p of PACKAGING){const option=node('option','',p.title+(p.price_rub==null?' · цена уточняется':p.price_rub>0?' · +'+rub(p.price_rub):' · бесплатно'));option.value=p.id;checkoutPacking.append(option)}
-      checkoutPacking.addEventListener('change',()=>{chosenPackaging=checkoutPacking.value;try{sessionStorage.setItem('artmimishka_packaging',chosenPackaging)}catch(_){}const drawerSelect=$('#a18-packing-choice');if(drawerSelect)drawerSelect.value=chosenPackaging;const text=$('#checkout-text');if(text)text.value=messageText()});
-      checkout?.querySelector('textarea')?.before(label,checkoutPacking);
-    }
-    if(checkoutPacking)checkoutPacking.value=chosenPackaging;
     const field = $('#checkout-text');
     if (field) field.value = messageText();
     const status = $('#copy-status');
@@ -438,7 +364,7 @@
     const max = $('#checkout-dialog a[href^="https://max.ru/"]');
     if (tg) tg.href = TG;
     if (max) max.href = MAX;
-    displayModal('checkout-dialog', '#copy-order');
+    displayModal('checkout-dialog', '[data-close-checkout]');
     track('checkout_start', {items: count(), known_sum: sumKnown()});
   }
   async function copyOrder() {
@@ -462,43 +388,6 @@
       : 'Выделите и скопируйте текст заказа вручную, затем отправьте его в мессенджер.';
     track('copy_order', {success});
   }
-  function applyFilter(filter, scope) {
-    $$('.product-card[data-category]', scope).forEach(card => {
-      const categories = (card.dataset.category || '').split(' ');
-      const show = filter === 'all' || filter === 'popular'
-        || (filter === 'new' ? card.dataset.new === 'true' : categories.includes(filter));
-      card.classList.toggle('is-hidden', !show);
-    });
-    $$('[data-filter]', scope).forEach(button => {
-      const active = button.dataset.filter === filter;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    if ($('#query')) {
-      $('#query').value='';
-      $('#query').hidden=true;
-      $('.a15-nav-heart').setAttribute('aria-pressed','false');
-      paginate();
-    }
-    track('catalog_filter', {filter});
-  }
-
-  function sortProducts(scope, sort) {
-    const grid = $('.studio-products-grid', scope);
-    if (!grid) return;
-    const cards = $$('.studio-card', grid);
-    cards.sort((a,b) => {
-      if (sort === 'price-up') return Number(a.dataset.price) - Number(b.dataset.price);
-      if (sort === 'price-down') return Number(b.dataset.price) - Number(a.dataset.price);
-      if (sort === 'title') return a.dataset.title.localeCompare(b.dataset.title, 'ru');
-      return Number(a.dataset.rank) - Number(b.dataset.rank);
-    });
-    grid.append(...cards);
-    if ($("#more")) paginate();
-  }
-  document.addEventListener('change', e => {
-    if (e.target.matches('[data-sort]')) sortProducts(e.target.closest('.catalog-section') || document, e.target.value);
-  });
   const WISH_KEY = 'artmimishka_favorites_v1';
   let favorites = [];
   try { favorites = JSON.parse(localStorage.getItem(WISH_KEY) || '[]') || []; } catch (_) { favorites = []; }
@@ -510,56 +399,6 @@
     });
   }
   redrawFavorites();
-  function paginate(expanded=false) {
-    const cards=$$('.a15-item:not(.is-hidden)');
-    cards.forEach((card,i)=>card.hidden=!expanded && i>=4);
-    $('#more').hidden=expanded || cards.length<=4;
-    $('#empty').hidden=cards.length>0;
-  }
-  if ($('#more')) {
-    paginate();
-    $('#more').onclick=()=>paginate(true);
-    const query=$('#query'), heart=$('.a15-nav-heart');
-    function matchCards(test){
-      $$('.a15-item').forEach(card=>card.classList.toggle('is-hidden',!test(card)));
-      paginate();
-    }
-    $('.a15-search').onclick=()=>{
-      applyFilter('all',document);
-      query.hidden=false;
-      query.focus();
-    };
-    query.oninput=()=>matchCards(card=>card.dataset.title.toLowerCase().includes(query.value.trim().toLowerCase()));
-    heart.onclick=()=>{
-      const active=heart.getAttribute('aria-pressed')!=='true';
-      applyFilter('all',document);
-      heart.setAttribute('aria-pressed',String(active));
-      if(active) matchCards(card=>favorites.includes($('[data-favorite]',card).dataset.favorite));
-      $('#catalog').scrollIntoView();
-    };
-    for(const category of ['mugs','candles','trees','ornaments','accessories']){
-      const filter=$(`[data-filter="${category}"]`);
-      const link=node('a','',filter.textContent);
-      link.href='#catalog';
-      link.onclick=()=>filter.click();
-      $('.ribbon').append(link);
-    }
-    $$('.arrows button').forEach((button,i)=>button.onclick=()=>{
-      const grid=$('.a15-best-grid');
-      grid.scrollBy({left:(i?1:-1)*(grid.firstElementChild.offsetWidth+14),behavior:'smooth'});
-    });
-  }
-  const menu = $('.menu-toggle');
-  const links = $('.nav-links');
-  if (menu && links) {
-    const close = () => { links.classList.remove('is-open'); menu.setAttribute('aria-expanded', 'false'); };
-    menu.addEventListener('click', () => {
-      const expanded = links.classList.toggle('is-open');
-      menu.setAttribute('aria-expanded', String(expanded));
-    });
-    $$('a', links).forEach(a => a.addEventListener('click', close));
-    document.addEventListener('click', e => { if (!e.target.closest('.nav-bar')) close(); });
-  }
   document.addEventListener('click', event => {
     const t = event.target;
     const fav = t.closest('[data-favorite]');
@@ -569,10 +408,6 @@
       favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites,id];
       try { localStorage.setItem(WISH_KEY, JSON.stringify(favorites)); } catch (_) {}
       redrawFavorites();
-      if ($('.a15-nav-heart[aria-pressed=true]')) {
-        $$('.a15-item').forEach(card=>card.classList.toggle('is-hidden',!favorites.includes($('[data-favorite]',card).dataset.favorite)));
-        paginate();
-      }
       track('favorite_toggle', {product:id, active:favorites.includes(id)});
       return;
     }
@@ -591,11 +426,6 @@
       setClose(); return;
     }
     if (t.closest('[data-checkout]')) { event.preventDefault(); openCheckout(); return; }
-    const filter = t.closest('[data-filter]');
-    if (filter) {
-      applyFilter(filter.dataset.filter, filter.closest('.catalog-section') || document);
-      return;
-    }
     const tracked = t.closest('[data-track]');
     if (tracked) track('contact_click', {channel: tracked.dataset.track || '', page: location.pathname});
   });
