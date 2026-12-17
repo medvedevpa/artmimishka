@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#fff6ec"><title>Редактор ART MIMISHKA · кабинет мастерской</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="admin.css?v=seasons4"><link rel="stylesheet" href="../sunlight/cover.css?v=seasons4"></head>
-<body class="a19-locked"><div id="a19-gate" class="a19-gate"><form id="a19-gate-form" class="a19-gate-card"><h1>Редактор ART MIMISHKA</h1><p>Введите код доступа Оли</p><label>Код доступа <input id="a19-gate-pass" type="password" inputmode="numeric" autocomplete="off" required maxlength="20" autofocus></label><button class="btn btn-primary" type="submit">Войти</button><p id="a19-gate-error" role="alert"></p></form></div>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#fff6ec"><title>Редактор ART MIMISHKA · кабинет мастерской</title><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="admin.css?v=studio"><link rel="stylesheet" href="../sunlight/cover.css?v=studio"></head>
+<body class="a19-locked" data-root="../"><div id="a19-gate" class="a19-gate"><form id="a19-gate-form" class="a19-gate-card"><h1>Редактор ART MIMISHKA</h1><p>Введите код доступа Оли</p><label>Код доступа <input id="a19-gate-pass" type="password" inputmode="numeric" autocomplete="off" required maxlength="20" autofocus></label><button class="btn btn-primary" type="submit">Войти</button><p id="a19-gate-error" role="alert"></p></form></div>
 <header class="topbar"><div class="topbar-inner"><a href="../index.html" class="logo">art<span>.</span>mimishka <small>редактор мастерской</small></a><div class="top-actions"><span id="status" role="status" aria-live="polite">Каталог загружен</span><button type="button" class="btn btn-outline" id="export-backup">Скачать резервную копию</button><button type="button" class="btn btn-primary" id="export-publish">Скачать данные для GitHub (ZIP)</button></div></div></header>
 <main class="layout">
 <aside class="sidebar"><div class="sidebar-header"><div><span class="kicker">АРТ-МАСТЕРСКАЯ</span><h1 id="editor-heading">Товары</h1></div><button class="circle-plus" type="button" id="add-product" title="Добавить запись" aria-label="Добавить товар">+</button></div><div class="edit-tabs" role="tablist" aria-label="Раздел редактора"><button id="tab-products" class="selected" type="button" data-editor-tab="products">Изделия</button><button id="tab-courses" type="button" data-editor-tab="courses">Мастер-классы</button><button id="tab-packaging" type="button" data-editor-tab="packaging">Упаковка</button></div><input type="search" id="search" placeholder="Найти изделие…" aria-label="Поиск товара"><div id="product-count" class="count"></div><div id="product-list" class="product-list"></div></aside>
@@ -17,8 +17,26 @@
       <option value="autumn">Осень · хвоя и огоньки</option>
     </select>
   </label>
+  <div class="field-grid">
+    <label>Фото для сезона
+      <select id="cover-edit-season">
+        <option value="winter">Зима</option>
+        <option value="spring">Весна</option>
+        <option value="summer">Лето</option>
+        <option value="autumn">Осень</option>
+      </select>
+    </label>
+    <label>Загрузить фотографию
+      <input id="cover-photo" type="file" accept="image/jpeg,image/png,image/webp">
+    </label>
+  </div>
   <div class="cover-art" id="cover-preview" role="img"></div>
-  <p>В режиме «Автоматически» фотография меняется в марте, июне, сентябре и декабре. Выбранный вручную сезон останется до следующего изменения. Обложка и оформление бестселлеров сохраняются в черновике и попадают в <code>assets/data/cover.js</code> при экспорте ZIP.</p>
+  <p id="cover-photo-status" role="status"></p>
+  <div class="cover-actions">
+    <button id="export-cover" class="btn btn-primary btn-small" type="button">Скачать обложки для GitHub</button>
+    <button id="cover-default-photo" class="btn btn-outline btn-small" type="button">Вернуть стандартное фото сезона</button>
+  </div>
+  <p>Подойдут JPG, PNG или WebP. Чтобы обновить сайт, загрузите из ZIP файл <code>assets/data/cover.js</code> и новые фото из <code>assets/img/covers/</code> в те же папки на GitHub.</p>
 </details>
 <details class="cover-panel">
   <summary>Оформление бестселлеров</summary>
@@ -72,7 +90,7 @@
 <script>
 (function(){
 const gate=document.getElementById('a19-gate');
-function open(){document.body.classList.remove('a19-locked');gate.hidden=true;const scripts=['../assets/data/catalog.js','../assets/data/courses.js','../assets/data/packaging.js','../assets/data/cover.js','../sunlight/cover.js?v=seasons4','admin.js?v=seasons4'];let i=0;function next(){if(i===scripts.length)return;const s=document.createElement('script');s.src=scripts[i++];s.onload=next;document.body.append(s)}next()}
+function open(){document.body.classList.remove('a19-locked');gate.hidden=true;const scripts=['../assets/data/catalog.js','../assets/data/courses.js','../assets/data/packaging.js','../assets/data/cover.js?v=studio','../sunlight/cover.js?v=studio','admin.js?v=studio'];let i=0;function next(){if(i===scripts.length)return;const s=document.createElement('script');s.src=scripts[i++];s.onload=next;document.body.append(s)}next()}
 if(sessionStorage.getItem('artmimishka_editor_access')==='yes')open();
 document.getElementById('a19-gate-form').addEventListener('submit',e=>{e.preventDefault();if(document.getElementById('a19-gate-pass').value==='2513'){sessionStorage.setItem('artmimishka_editor_access','yes');open()}else document.getElementById('a19-gate-error').textContent='Неверный код'});
 })();

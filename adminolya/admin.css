@@ -56,3 +56,25 @@
 .a19-gate-card{box-shadow:0 18px 58px #7739461a}
 .btn-primary,.circle-plus,.edit-tabs button.selected,.preview-badge{background:linear-gradient(130deg,#ffbfc3,#f6a9ac);color:#48261b;border-color:#f6a9ac}
 @media(max-width:760px){.topbar-inner{gap:10px}.logo small{display:none}}
+
+#cover-preview.custom-cover {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #faeaf2;
+}
+#cover-photo {
+  min-width: 0;
+  max-width: 100%;
+}
+#cover-photo-status {
+  min-height: 1.5em;
+}
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cover-actions .btn {
+  white-space: normal;
+}

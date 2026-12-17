@@ -135,6 +135,33 @@
     if (category==='favorites' && event.target.closest('[data-favorite]')) refresh();
   });
   refresh();
+  if ('IntersectionObserver' in window) {
+    const links = [...document.querySelectorAll('#links a')];
+    const sectionLinks = new Map(links.map(link => [$(link.hash),link]));
+    const navigation = new IntersectionObserver(entries => {
+      const current = entries.find(entry => entry.isIntersecting);
+      if (current) {
+        for (const link of links) link.removeAttribute('aria-current');
+        sectionLinks.get(current.target).setAttribute('aria-current','location');
+      } else {
+        for (const entry of entries) sectionLinks.get(entry.target).removeAttribute('aria-current');
+      }
+    }, {rootMargin:'-25% 0px -65% 0px'});
+    for (const section of sectionLinks.keys()) navigation.observe(section);
+
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      const appearance = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('section-arrives');
+          appearance.unobserve(entry.target);
+        }
+      }, {threshold:.05});
+      for (const section of document.querySelectorAll('#picked,#items,#olga .shell,.a15-courses-grid,#steps')) {
+        appearance.observe(section);
+      }
+    }
+  }
   const anchors = {bestsellers:'hits', about:'olga', courses:'lessons', order:'steps'};
   function followHash() {
     const key = location.hash.slice(1);

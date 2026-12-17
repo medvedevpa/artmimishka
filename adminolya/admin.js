@@ -10,10 +10,36 @@
   const $ = id => document.getElementById(id);
   const coverKey = 'artmimishka_cover_draft_v1';
   const cover = $('cover-mode');
-  const {published:publishedCover, valid:validCover, paint:paintCover} = window.ArtCover;
+  const {published:publishedCover, valid:validCover, paint:paintCover, currentSeason,
+    photos:publishedPhotos, normalizePhotos, uploadedPhoto} = window.ArtCover;
+  const photosKey = 'artmimishka_cover_photos_draft_v1';
+  const editSeason = $('cover-edit-season');
+  const coverInput = $('cover-photo');
+  const coverStatus = $('cover-photo-status');
+  const defaultPhoto = $('cover-default-photo');
+  let coverPhotos = {...publishedPhotos};
+  try {
+    const savedPhotos = localStorage.getItem(photosKey);
+    if (savedPhotos !== null) coverPhotos = normalizePhotos(JSON.parse(savedPhotos),true);
+  } catch {}
+
+  function renderCover(message) {
+    const season = editSeason.value;
+    const source = coverPhotos[season];
+    paintCover($('cover-preview'),season,coverPhotos);
+    defaultPhoto.disabled = !source || coverInput.disabled;
+    coverStatus.textContent = message || (source ? 'Выбрано ваше фото' : 'Стандартное фото сезона');
+  }
+  function saveCoverPhotos() {
+    try {
+      localStorage.setItem(photosKey,JSON.stringify(coverPhotos));
+      renderCover('Фотография сохранена в черновике');
+    } catch { renderCover('В браузере нет места. Скачайте ZIP или резервную копию до закрытия страницы.'); }
+  }
   function setCover(mode, persist=false) {
     cover.value = validCover(mode) ? mode : publishedCover;
-    paintCover($('cover-preview'),cover.value);
+    editSeason.value = currentSeason(cover.value);
+    renderCover();
     if (!persist) return;
     try {
       localStorage.setItem(coverKey,cover.value);
@@ -24,6 +50,32 @@
   try { savedCover=localStorage.getItem(coverKey); } catch {}
   setCover(savedCover);
   cover.onchange = () => setCover(cover.value,true);
+  editSeason.onchange = () => renderCover();
+  defaultPhoto.onclick = () => {
+    delete coverPhotos[editSeason.value];
+    saveCoverPhotos();
+  };
+  coverInput.onchange = async () => {
+    const file = coverInput.files[0];
+    if (!file) return;
+    const season = editSeason.value;
+    const controls = [coverInput,editSeason,cover,$('export-cover'),$('export-publish'),$('export-backup'),$('import-backup'),$('restore-published')];
+    controls.forEach(control => control.disabled = true);
+    renderCover('Обрабатываем фотографию…');
+    let message;
+    try {
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Unsupported file');
+      const source = await fileToImage(file,2000,.86);
+      if (!uploadedPhoto(source)) throw new Error('WebP conversion failed');
+      coverPhotos[season] = source;
+    } catch { message = 'Не удалось открыть фото. Попробуйте JPG, PNG или WebP.'; }
+    finally {
+      coverInput.value = '';
+      controls.forEach(control => control.disabled = false);
+    }
+    if (message) renderCover(message);
+    else saveCoverPhotos();
+  };
   const hitsKey = 'artmimishka_hits_draft_v1';
   const {hits:publishedHits,normalizeHits,highlight} = window.ArtCover;
   const tint = $('hits-tint'), glow = $('hits-glow');
@@ -127,7 +179,17 @@
     e.target.value='';renderPackPhotos();previewPackaging();
   });
   ['pack-title','pack-price','pack-description','pack-gallery'].forEach(id=>$(id).addEventListener('input',previewPackaging));
-  async function fileToImage(file){const bitmap=await createImageBitmap(file);const ratio=Math.min(1,1000/Math.max(bitmap.width,bitmap.height));const c=document.createElement('canvas');c.width=Math.round(bitmap.width*ratio);c.height=Math.round(bitmap.height*ratio);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close?.();return c.toDataURL('image/webp',.82)}
+  async function fileToImage(file, maxSide = 1000, quality = .82) {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const scale = Math.min(1,maxSide / Math.max(bitmap.width,bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1,Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1,Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/webp',quality);
+    } finally { bitmap.close(); }
+  }
 
   function status(text){$('status').textContent=text}
   function safeStore(){
@@ -226,13 +288,13 @@
     setPreviewMedia([...extraPhotos,...$('gallery-urls').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)],productVideo||$('product-video').value.trim());
     const vid=$('product-video-preview');vid.hidden=!productVideo;if(productVideo)vid.src=/^(data:|https?:|blob:)/.test(productVideo)?productVideo:'../'+productVideo;else vid.removeAttribute('src');
   }
-  // Small browser-native ZIP writer: one download for all publishable catalog data files.
+  function crc32(data){let crc=0xffffffff;for(const b of data){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0}
+  // Small browser-native ZIP writer for catalog data and uploaded cover photos.
   function zipFiles(entries){
     const te=new TextEncoder(), chunks=[], central=[];let offset=0;
     const u16=(v)=>[v&255,(v>>8)&255], u32=(v)=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
-    function crc32(data){let crc=0xffffffff;for(const b of data){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0}
     for(const [name,content] of entries){
-      const file=te.encode(content),fn=te.encode(name),crc=crc32(file);
+      const file=typeof content==='string'?te.encode(content):content,fn=te.encode(name),crc=crc32(file);
       const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(file.length),...u32(file.length),...u16(fn.length),...u16(0),...fn]);
       chunks.push(local,file);
       const cen=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(file.length),...u32(file.length),...u16(fn.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...fn]);
@@ -295,19 +357,44 @@
     const p=clone(getCurrent());p.id=uniqueId(p.id+'-copy');p.title=p.title+' — копия';p.rank=Math.max(0,...list.map(x=>x.rank||0))+1;
     activeList().push(p);if(mode==='courses')saveExtra();else safeStore();select(p.id);
   });
-  $('export-backup').addEventListener('click',()=>{if(mode!=='packaging'&&!save())return;download('artmimishka-catalog-backup.json',JSON.stringify({products:list,courses,packaging,cover:cover.value,hits},null,2),'application/json;charset=utf-8')});
+  $('export-backup').addEventListener('click',()=>{if(mode!=='packaging'&&!save())return;download('artmimishka-catalog-backup.json',JSON.stringify({products:list,courses,packaging,cover:cover.value,hits,coverPhotos},null,2),'application/json;charset=utf-8')});
+  function coverFiles() {
+    const files = [];
+    const photoPaths = {};
+    for (const [season,source] of Object.entries(coverPhotos)) {
+      if (uploadedPhoto(source)) {
+        const bytes = Uint8Array.from(atob(source.split(',')[1]), c => c.charCodeAt(0));
+        const version = crc32(bytes).toString(16).padStart(8,'0');
+        const path = `assets/img/covers/${season}-${version}.webp`;
+        files.push([path,bytes]);
+        photoPaths[season] = path;
+      } else {
+        photoPaths[season] = source;
+      }
+    }
+    const coverData = [
+      'window.ART_MIMISHKA_COVER = '+JSON.stringify(cover.value)+';',
+      'window.ART_MIMISHKA_HITS = '+JSON.stringify(hits)+';',
+      'window.ART_MIMISHKA_COVER_PHOTOS = '+JSON.stringify(photoPaths)+';',
+      ''
+    ].join('\n');
+    return [['assets/data/cover.js',coverData], ...files];
+  }
+  $('export-cover').addEventListener('click', () => {
+    download('artmimishka-oblozhki.zip',zipFiles(coverFiles()),'application/zip');
+    status('Скачан ZIP с обложками и настройками бестселлеров');
+  });
   $('export-publish').addEventListener('click',()=>{
     if(mode!=='packaging'&&!save())return;
-    // Export executable static data, which works from file:// and GitHub Pages without a backend.
     const js='/* ART MIMISHKA: файл каталога, созданный в редакторе */\nwindow.ART_MIMISHKA_CATALOG = '+JSON.stringify(list,null,2)+';\n';
-    const blob=zipFiles([
+    const files = [
       ['assets/data/catalog.js',js],
-      ['assets/data/cover.js','window.ART_MIMISHKA_COVER = '+JSON.stringify(cover.value)+';\nwindow.ART_MIMISHKA_HITS = '+JSON.stringify(hits)+';\n'],
       ['assets/data/courses.js','window.ART_MIMISHKA_COURSES = '+JSON.stringify(courses,null,2)+';\n'],
-      ['assets/data/packaging.js','window.ART_MIMISHKA_PACKAGING = '+JSON.stringify(packaging,null,2)+';\n']
-    ]);
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='artmimishka-dannye-dlya-github.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
-    status('Скачан ZIP с четырьмя файлами для assets/data/');
+      ['assets/data/packaging.js','window.ART_MIMISHKA_PACKAGING = '+JSON.stringify(packaging,null,2)+';\n'],
+      ...coverFiles()
+    ];
+    download('artmimishka-dannye-dlya-github.zip',zipFiles(files),'application/zip');
+    status('Скачан ZIP с данными и загруженными фотографиями');
   });
   $('import-backup').addEventListener('change',async e=>{
     const file=e.target.files?.[0];if(!file)return;
@@ -315,12 +402,18 @@
       if(!confirm(`Заменить текущие черновики каталогом из ${products.length} товаров?`))return;
       if (data.hits) setHits(data.hits,true);
       if (validCover(data.cover)) setCover(data.cover,true);
+      if (data.coverPhotos) {
+        coverPhotos = normalizePhotos(data.coverPhotos,true);
+        saveCoverPhotos();
+      }
       list=products;if(!Array.isArray(data)){courses=Array.isArray(data.courses)?data.courses:courses;packaging=Array.isArray(data.packaging)?data.packaging:packaging;saveExtra()}safeStore();chooseTab('products');showHits();
     } catch(_) {alert('Это не резервная копия каталога ART MIMISHKA в формате JSON')}e.target.value='';
   });
   $('restore-published').addEventListener('click',()=>{
     if(!confirm('Отменить локальные изменения и вернуть опубликованный каталог?'))return;
     setCover(publishedCover,true);
+    coverPhotos = {...publishedPhotos};
+    saveCoverPhotos();
     setHits(publishedHits,true);
     list=clone(published);courses=clone(publishedCourses);packaging=clone(publishedPackaging);saveExtra();safeStore();chooseTab('products');showHits();
   });
